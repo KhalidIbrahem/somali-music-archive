@@ -7,6 +7,13 @@ MIDI, downloadable as MusicXML and MIDI, printable to PDF. Nothing is
 uploaded. It runs on the public site (no AI service needed) and in local mode
 below the server pipeline. Added 2026-10-29 on branch `qormada-v1`.
 
+## Sheet styles (2026-11-27)
+
+The page defaults to the **simple** style: beats that follow the player, octaves kept
+continuous over the melody, an eighth-note grid, re-plucked long notes joined, treble clef and
+the key without accidentals. **Detailed** is the pipeline below, unchanged. What each rule does
+and what it measured on a real oud take: [`docs/eval/QORMADA_SHEET.md`](eval/QORMADA_SHEET.md).
+
 ## Pipeline
 
 | step         | file                                           | what it does                                                                                                                                                                                                                                                             |

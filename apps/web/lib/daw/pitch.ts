@@ -35,7 +35,16 @@ export interface PitchFrame {
   clarity: number;
   /** Frame RMS, dBFS. */
   db: number;
+  /**
+   * The dip at twice the detected period is clearly deeper: a sign that the
+   * real note is an octave lower and its fundamental is weak (low strings on
+   * a small microphone). Evidence only; `hz` is not changed.
+   */
+  lowerOctave?: boolean;
 }
+
+/** How much deeper the double-period dip must be to count as octave evidence. */
+export const LOWER_OCTAVE_MARGIN = 0.05;
 
 export interface TrackOptions {
   hopSec?: number;
@@ -87,7 +96,7 @@ export function yin(
   tauMax: number,
   rate: number,
   threshold = 0.2,
-): { hz: number; clarity: number } | null {
+): { hz: number; clarity: number; lowerOctave: boolean } | null {
   const d = new Float32Array(tauMax + 1);
   for (let tau = 1; tau <= tauMax; tau++) {
     let sum = 0;
@@ -123,6 +132,14 @@ export function yin(
     }
   }
   if (best <= 0) return null;
+  let lowerOctave = false;
+  if (2 * best + 2 < tauMax) {
+    let twice = 2 * best - 2;
+    for (let tau = 2 * best - 1; tau <= 2 * best + 2; tau++) {
+      if ((cmnd[tau] ?? 1) < (cmnd[twice] ?? 1)) twice = tau;
+    }
+    lowerOctave = (cmnd[twice] ?? 1) < (cmnd[best] ?? 1) - LOWER_OCTAVE_MARGIN;
+  }
   // Parabolic interpolation around the dip.
   const a = cmnd[best - 1] ?? 1;
   const b = cmnd[best] ?? 1;
@@ -130,7 +147,7 @@ export function yin(
   const denom = a - 2 * b + c;
   const shift = denom !== 0 ? (0.5 * (a - c)) / denom : 0;
   const period = best + Math.max(-1, Math.min(1, shift));
-  return { hz: rate / period, clarity: Math.max(0, Math.min(1, 1 - b)) };
+  return { hz: rate / period, clarity: Math.max(0, Math.min(1, 1 - b)), lowerOctave };
 }
 
 /** f0 track over a mono signal, 10 ms hop by default. */
@@ -164,7 +181,13 @@ export async function trackPitch(
     }
     const r = yin(samples, offset, window, tauMin, tauMax, rate);
     const voiced = r !== null && r.clarity >= minClarity;
-    frames.push({ t, hz: voiced ? r.hz : null, clarity: r?.clarity ?? 0, db });
+    frames.push({
+      t,
+      hz: voiced ? r.hz : null,
+      clarity: r?.clarity ?? 0,
+      db,
+      ...(voiced && r.lowerOctave ? { lowerOctave: true } : {}),
+    });
   }
   options.onProgress?.(1);
   return frames;
@@ -314,6 +337,8 @@ export interface MeasuredNote {
   offScale: boolean;
   /** Mean level, dBFS. */
   db: number;
+  /** Share of the note's frames with octave-lower evidence (PitchFrame.lowerOctave), 0–1. */
+  lowerOctaveShare?: number;
 }
 
 /** Note events from stable voiced runs (min 80 ms; a 60 c jump starts a new note). */
@@ -344,6 +369,7 @@ export function segmentNotes(
         confidence: run.reduce((s, f) => s + f.clarity, 0) / run.length,
         offScale: scale !== null && !scale.has(((midi % 12) + 12) % 12),
         db: run.reduce((s, f) => s + f.db, 0) / run.length,
+        lowerOctaveShare: run.filter((f) => f.lowerOctave).length / run.length,
       });
     }
     run = [];

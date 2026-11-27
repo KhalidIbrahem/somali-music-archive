@@ -1,0 +1,102 @@
+# Qormada: the simple sheet style, measured on a real oud take
+
+2026-11-27, branch `teacher-sheet`. `/transcribe` now has two sheet styles.
+**Simple** (the default) writes the page a teacher would hand a student.
+**Detailed** is the previous output, unchanged: every measured event on a
+sixteenth grid at one fixed tempo.
+
+## Why
+
+Khalid recorded the Beerdilaacshe melody on oud into the page's microphone
+(74.6 s, plain melody) and reported that the sheet and its playback were far
+from the song. Scored note by note against the engraved score on the site
+(`apps/web/public/scores/beerdilaacshe/Beerdilaacshe.midi`, 126 notes), the
+old output had mostly the right note names but four faults:
+
+| fault                                 | cause found                                                                                                                                                                                                   |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rhythm drifts away from the playing   | One fixed tempo for the whole take. The estimate was 117.5 BPM, the playing about 120 and not steady; over 146 beats the grid ends up about three beats off                                                   |
+| Octave jumps (17; the score has none) | Low strings read an octave high. In those notes the double period fits clearly better than the detected one, the pattern of a weak fundamental (a small microphone), where the detector takes the half period |
+| 78 notes too many                     | A long note that is plucked again and again is written as many short notes; slides and decays become notes                                                                                                    |
+| Hard to read                          | Bass clef, three sharps, seven note values down to a sixteenth, 66 ties, 38 rests                                                                                                                             |
+
+## What the simple style does
+
+| rule                                                                                                                                                             | where                                                                      |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Beats follow the player (dynamic-programming beat tracker on the onset envelope, Ellis 2007); a note's place is read between the beats around it                 | `lib/qormada/tempo.ts` `trackBeats`, `lib/qormada/quantize.ts` `beatTimes` |
+| Octaves are chosen over the whole melody (Viterbi): steps beyond a fifth are expensive, and a note whose double period fits clearly better is cheap to move down | `lib/daw/pitch.ts` `lowerOctave`, `lib/qormada/melody.ts` `smoothOctaves`  |
+| Eighth-note grid; gaps up to a beat are joined                                                                                                                   | `quantize` `snapUnits`, `fillGaps`                                         |
+| Three or more back-to-back notes of one pitch over two beats or more become one held note                                                                        | `quantize` `joinRepeats`                                                   |
+| The first bar starts where the page needs the fewest ties                                                                                                        | `quantize` `fewestTies`                                                    |
+| Treble clef: a low instrument is written one or two octaves up, as oud parts are                                                                                 | `lib/qormada/sheet.ts`                                                     |
+| The key without sharps or flats when the scale has one; the page says how far it sounds from the written notes, and playback stays at the played pitch           | `sheet.ts` `plainKeyShift`, MusicXML `<transpose>`                         |
+
+No model was trained. There is no set of Somali recordings with correct
+sheets to train on; these are rules, each tied to a measured fault.
+
+## Result on the take
+
+`apps/web/scripts/qormada-eval/sheet-notes.ts` writes what the page would
+engrave; `apps/ai-service/scripts/qormada_sheet_score.py` aligns it to the
+reference by note name (Needleman-Wunsch), so key, octave and tempo do not
+affect the note counts.
+
+|                                                   | engraved score         | detailed (before)  | simple                 |
+| ------------------------------------------------- | ---------------------- | ------------------ | ---------------------- |
+| Notes written                                     | 126                    | 199                | 134                    |
+| Score notes found in order                        | —                      | 104                | 96                     |
+| Wrong note                                        | —                      | 17                 | 11                     |
+| Missing                                           | —                      | 5                  | 19                     |
+| Extra                                             | —                      | 78                 | 27                     |
+| Leaps of nine semitones or more                   | 0                      | 17                 | 2                      |
+| Matched notes in a different octave from the rest | —                      | 20                 | 10                     |
+| Time to the next note equals the score's          | —                      | 19 of 82 (23 %)    | 29 of 72 (40 %)        |
+| Ties / rests                                      | —                      | 66 / 38            | 34 / 9                 |
+| Shortest note value                               | eighth                 | sixteenth          | eighth                 |
+| Clef and key                                      | treble, no accidentals | bass, three sharps | treble, no accidentals |
+
+Numbers: `data/eval_qormada/sheet_khalid_test_2026-11-26.json`. The recording
+stays local (`data/raw_incoming/khalid_test_2026-11-26/`).
+
+## What it does not fix
+
+- **It finds fewer of the score's notes (96 against 104) and misses more (19
+  against 5).** Joining re-plucked notes also joins some real repeated notes,
+  and the eighth grid drops anything shorter.
+- **Rhythm agrees with the score 40 % of the time.** Most of the rest is an
+  eighth written where the score has a quarter or the reverse. How much of
+  that is the player and how much the software is not known: nobody has
+  marked this take by hand.
+- **About one note in ten is the wrong note name**, in both styles. In the
+  first bar the score has G A C A C D and the page has G A A D: the pitch
+  detector reads A where the score has C, twice. A likely cause is the A
+  string still ringing under a quieter C; that has not been checked. It needs
+  a better pitch detector for plucked strings, not a layout rule.
+- One take, one player, one instrument. The rules' settings (a fifth, three
+  repeats, two beats) were chosen on it.
+- Nobody has compared the playback with the recording by ear yet.
+
+## No change for other recordings
+
+The detailed style reproduces the published benchmark numbers exactly, and the
+simple style's notes score the same within noise (`eval_qormada.py`, note F1,
+onset and pitch):
+
+|                                       | detailed | simple style's notes |
+| ------------------------------------- | -------- | -------------------- |
+| vocadito, 40 singers                  | 0.687    | 0.685                |
+| synthetic Somali-style set, 120 files | 0.820    | 0.819                |
+
+A first version of the octave rule changed the detected pitch frame by frame.
+It removed every octave jump on the take but lowered the synthetic set from
+0.820 to 0.772 (it halved real notes), so it was replaced by the per-note
+evidence above.
+
+## Checks
+
+271 vitest tests (8 new) and 11 audio-rights tests pass, `tsc --noEmit` clean,
+production build passes. Headless Chrome on the production build with the
+take's own `.webm`: simple style engraves 134 notes in the treble clef with no
+key signature, switching to detailed gives 199 notes; no sideways scroll at
+1280 and 390 px, no console errors, MusicXML and MIDI download links present.

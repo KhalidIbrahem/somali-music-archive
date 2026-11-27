@@ -111,3 +111,55 @@ export function estimateTempoFromEnvelope(
     confidence: Math.max(0, Math.min(1, sampleAt(ac, best.lag))),
   };
 }
+
+/**
+ * Beat times that follow the player (Ellis 2007, dynamic programming): each
+ * beat sits on onset strength, and each step from the previous beat is
+ * penalised by how far it strays from the expected period. A player without a
+ * metronome drifts by a few percent; one fixed tempo over a minute then puts
+ * the rhythm grid several beats away from the playing. Returns beat times in
+ * seconds, or null when the envelope is too short.
+ */
+export function trackBeats(
+  envelope: Float32Array,
+  hopSec: number,
+  bpm: number,
+  tightness = 100,
+): number[] | null {
+  const n = envelope.length;
+  const period = 60 / bpm / hopSec;
+  if (n < 4 * period) return null;
+  let mean = 0;
+  for (const v of envelope) mean += v;
+  mean /= n;
+  let variance = 0;
+  for (const v of envelope) variance += (v - mean) ** 2;
+  const sd = Math.sqrt(variance / n) || 1;
+  const lo = Math.max(1, Math.round(period / 2));
+  const hi = Math.round(period * 2);
+  const score = Float32Array.from(envelope, (v) => v / sd);
+  const back = new Int32Array(n).fill(-1);
+  for (let t = lo; t < n; t++) {
+    let best = 0;
+    let from = -1;
+    for (let k = Math.max(0, t - hi); k <= t - lo; k++) {
+      const v = score[k]! - tightness * Math.log((t - k) / period) ** 2;
+      if (v > best) {
+        best = v;
+        from = k;
+      }
+    }
+    if (from >= 0) {
+      score[t] = envelope[t]! / sd + best;
+      back[t] = from;
+    }
+  }
+  let end = n - 1;
+  for (let t = Math.max(0, n - Math.round(2 * period)); t < n; t++) {
+    if (score[t]! > score[end]!) end = t;
+  }
+  const beats: number[] = [];
+  for (let t = end; t >= 0; t = back[t]!) beats.push(t * hopSec);
+  beats.reverse();
+  return beats.length >= 4 ? beats : null;
+}

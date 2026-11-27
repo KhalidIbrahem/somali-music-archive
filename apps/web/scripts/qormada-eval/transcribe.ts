@@ -10,7 +10,8 @@
  * track chosen per recording, octave slips fixed, plucks split), `highpassed`
  * (always the high-passed track, the 2026-10-29 release) and `plain` (the
  * Pitch tab's analysis, no melody mode), kept for the ablation. `--highpass <Hz>` and `--fmin <Hz>` override the melody
- * mode's settings for parameter sweeps. Output: one entry per file with the note events
+ * mode's settings for parameter sweeps. `--style teacher` scores the notes of the simple sheet style
+ * (octaves made continuous over the melody) instead of the measured ones. Output: one entry per file with the note events
  * (onset, offset, Hz including the tuning offset and the note's own cents)
  * and the pitch frames (t, Hz or 0 when unvoiced).
  */
@@ -20,7 +21,7 @@ import { writeFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import { analysePitch, type PitchAnalysis } from '@/lib/daw/pitch';
 import { analyseMelody, type MelodyOptions } from '@/lib/qormada/melody';
-import { melodyNotes } from '@/lib/qormada/sheet';
+import { melodyNotes, type SheetStyle } from '@/lib/qormada/sheet';
 
 const RATE = 44100;
 
@@ -53,7 +54,12 @@ export interface EvalResult {
   frames: [number, number][];
 }
 
-async function run(path: string, mode: string, opts: MelodyOptions): Promise<EvalResult> {
+async function run(
+  path: string,
+  mode: string,
+  opts: MelodyOptions,
+  style: SheetStyle = 'detailed',
+): Promise<EvalResult> {
   const samples = decode(path);
   const span = { startSec: 0, endSec: samples.length / RATE };
   const t0 = performance.now();
@@ -64,7 +70,7 @@ async function run(path: string, mode: string, opts: MelodyOptions): Promise<Eva
       ...opts,
       adaptive: mode === 'melody',
     });
-    notes = melodyNotes(analysis);
+    notes = melodyNotes(analysis, style);
   } else {
     analysis = await analysePitch([samples], RATE, span);
     notes = analysis.notes;
@@ -97,6 +103,7 @@ async function main(): Promise<void> {
   const args = process.argv.slice(2);
   let mode = 'melody';
   let out = 'qormada-eval.json';
+  let style: SheetStyle = 'detailed';
   const opts: MelodyOptions = {};
   const files: string[] = [];
   for (let i = 0; i < args.length; i++) {
@@ -105,12 +112,13 @@ async function main(): Promise<void> {
     else if (a === '--out') out = args[++i] ?? out;
     else if (a === '--highpass') opts.highpassHz = Number(args[++i]);
     else if (a === '--fmin') opts.fminHz = Number(args[++i]);
+    else if (a === '--style') style = args[++i] === 'teacher' ? 'teacher' : 'detailed';
     else files.push(a);
   }
   if (!['melody', 'highpassed', 'plain'].includes(mode)) throw new Error(`unknown mode ${mode}`);
   const results: EvalResult[] = [];
   for (const f of files) {
-    results.push(await run(f, mode, opts));
+    results.push(await run(f, mode, opts, style));
     process.stderr.write(`${mode} ${results.length}/${files.length} ${basename(f)}\n`);
   }
   writeFileSync(out, JSON.stringify(results));

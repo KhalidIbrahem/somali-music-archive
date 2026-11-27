@@ -23,6 +23,27 @@ export interface QuantizeOptions {
   unitsPerBeat?: number;
   /** Gaps up to this many grid steps extend the previous note (legato); 0 = off. */
   fillGaps?: number;
+  /**
+   * Tracked beat times in seconds. When given, a note's place is read between
+   * the beats around it, so the grid follows the player; `bpm` and `phaseSec`
+   * are then unused.
+   */
+  beatTimes?: readonly number[];
+  /** Notes start and end on multiples of this many grid steps (2 = eighth notes). */
+  snapUnits?: number;
+  /**
+   * Join a run of at least this many notes of one pitch, played back to back
+   * over two beats or more, into one held note: a plucked instrument sustains
+   * a long note by plucking it again. 0 = off.
+   */
+  joinRepeats?: number;
+  /**
+   * Start the first bar where the page needs the fewest ties: the beat tracker
+   * may sit on the off-beats, and nothing says which beat is beat one. Tries
+   * every start within one bar (in `snapUnits` steps); the music then opens
+   * with a rest of that length.
+   */
+  fewestTies?: boolean;
 }
 
 export interface NotatedEvent {
@@ -52,6 +73,23 @@ interface GridNote {
 }
 
 const VALUES = [16, 12, 8, 6, 4, 3, 2, 1];
+
+/** Position in beats (fractional) of a time among tracked beats; extrapolates past both ends. */
+export function beatPosition(beatTimes: readonly number[], t: number): number {
+  const last = beatTimes.length - 1;
+  if (t <= beatTimes[0]!) return (t - beatTimes[0]!) / (beatTimes[1]! - beatTimes[0]!);
+  if (t >= beatTimes[last]!) {
+    return last + (t - beatTimes[last]!) / (beatTimes[last]! - beatTimes[last - 1]!);
+  }
+  let lo = 0;
+  let hi = last;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (beatTimes[mid]! <= t) lo = mid;
+    else hi = mid;
+  }
+  return lo + (t - beatTimes[lo]!) / (beatTimes[hi]! - beatTimes[lo]!);
+}
 
 /**
  * Split `len` steps starting at bar position `pos` into readable values.
@@ -91,7 +129,17 @@ export function decompose(
 
 export function quantize(
   notes: readonly TimedNote[],
-  { bpm, phaseSec, beatsPerBar, unitsPerBeat = 4, fillGaps = 0 }: QuantizeOptions,
+  {
+    bpm,
+    phaseSec,
+    beatsPerBar,
+    unitsPerBeat = 4,
+    fillGaps = 0,
+    beatTimes,
+    snapUnits = 1,
+    joinRepeats = 0,
+    fewestTies = false,
+  }: QuantizeOptions,
 ): QuantizedScore {
   const barUnits = beatsPerBar * unitsPerBeat;
   const sorted = [...notes].sort((a, b) => a.start - b.start);
@@ -100,12 +148,22 @@ export function quantize(
   const unitSec = beatSec / unitsPerBeat;
   const first = sorted[0]!;
   const origin = phaseSec + Math.floor((first.start + unitSec / 2 - phaseSec) / beatSec) * beatSec;
+  const warp = beatTimes && beatTimes.length >= 2 ? beatTimes : null;
+  const snap = Math.max(1, Math.round(snapUnits));
+  // Grid steps from the bar's first beat: between tracked beats, or on the fixed tempo.
+  const firstBeat = warp
+    ? Math.floor(beatPosition(warp, first.start) + snap / unitsPerBeat / 2)
+    : 0;
+  const step = (t: number): number =>
+    Math.round(
+      (warp ? (beatPosition(warp, t) - firstBeat) * unitsPerBeat : (t - origin) / unitSec) / snap,
+    ) * snap;
 
   const placed: GridNote[] = [];
   let dropped = 0;
   for (const note of sorted) {
-    const s = Math.max(0, Math.round((note.start - origin) / unitSec));
-    const e = Math.max(s + 1, Math.round((note.end - origin) / unitSec));
+    const s = Math.max(0, step(note.start));
+    const e = Math.max(s + snap, step(note.end));
     const prev = placed[placed.length - 1];
     if (prev && s <= prev.s) {
       // Same grid step: keep the longer of the two.
@@ -120,6 +178,61 @@ export function quantize(
   for (let i = 0; i + 1 < placed.length; i++) {
     const gap = placed[i + 1]!.s - placed[i]!.e;
     if (gap > 0 && gap <= fillGaps) placed[i]!.e = placed[i + 1]!.s;
+  }
+
+  if (joinRepeats > 1) {
+    const joined: GridNote[] = [];
+    for (let i = 0; i < placed.length;) {
+      let j = i;
+      while (
+        j + 1 < placed.length &&
+        placed[j + 1]!.note.midi === placed[i]!.note.midi &&
+        placed[j + 1]!.s === placed[j]!.e
+      ) {
+        j++;
+      }
+      if (j - i + 1 >= joinRepeats && placed[j]!.e - placed[i]!.s >= 2 * unitsPerBeat) {
+        joined.push({ ...placed[i]!, e: placed[j]!.e });
+        dropped += j - i;
+      } else {
+        for (let k = i; k <= j; k++) joined.push(placed[k]!);
+      }
+      i = j + 1;
+    }
+    placed.length = 0;
+    placed.push(...joined);
+  }
+
+  if (fewestTies) {
+    const ties = (shift: number): number => {
+      let count = 0;
+      for (const g of placed) {
+        let at = g.s + shift;
+        const end = g.e + shift;
+        let pieces = 0;
+        while (at < end) {
+          const pos = at % barUnits;
+          const room = Math.min(end - at, barUnits - pos);
+          pieces += decompose(pos, room, unitsPerBeat, { beatsPerBar }).length;
+          at += room;
+        }
+        count += pieces - 1;
+      }
+      return count;
+    };
+    let bestShift = 0;
+    let fewest = ties(0);
+    for (let shift = snap; shift < barUnits; shift += snap) {
+      const t = ties(shift);
+      if (t < fewest) {
+        fewest = t;
+        bestShift = shift;
+      }
+    }
+    for (const g of placed) {
+      g.s += bestShift;
+      g.e += bestShift;
+    }
   }
 
   const total = Math.ceil(placed[placed.length - 1]!.e / barUnits) * barUnits;

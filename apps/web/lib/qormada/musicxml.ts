@@ -16,8 +16,18 @@ export interface ScoreMeta {
   scalePitchClasses: readonly number[] | null;
   /** One line printed above the first bar, e.g. the scale and tuning. */
   caption: string;
+  /** A second line under the caption, e.g. how the written pitch relates to the sounding one. */
+  soundingNote?: string;
   showCents: boolean;
   centsThreshold?: number;
+  /**
+   * The notes are written this many semitones (`writtenShift`) and octaves
+   * (`writtenOctaves`) above their sounding pitch, as for a transposing
+   * instrument: oud and guitar parts are written in the treble clef and sound
+   * lower. Playback stays at the sounding pitch.
+   */
+  writtenShift?: number;
+  writtenOctaves?: number;
 }
 
 export const OFF_SCALE_COLOR = '#B3261E';
@@ -149,16 +159,25 @@ export function toMusicXml(score: QuantizedScore, meta: ScoreMeta): string {
     median >= 57
       ? '<clef><sign>G</sign><line>2</line></clef>'
       : '<clef><sign>F</sign><line>4</line></clef>';
+  const shift = meta.writtenShift ?? 0;
+  const octaves = meta.writtenOctaves ?? 0;
+  const transposeXml =
+    shift !== 0 || octaves !== 0
+      ? `<transpose><diatonic>${-Math.sign(shift) * Math.ceil(Math.abs(shift) / 2)}</diatonic><chromatic>${-shift}</chromatic>${octaves !== 0 ? `<octave-change>${-octaves}</octave-change>` : ''}</transpose>`
+      : '';
   const bpm = Math.round(meta.bpm);
   const measures = score.measures.map((events, i) => {
     const state = new Map<string, number>();
     const head =
       i === 0
         ? `<attributes><divisions>${score.unitsPerBeat}</divisions><key><fifths>${fifths}</fifths></key>` +
-          `<time><beats>${score.beatsPerBar}</beats><beat-type>4</beat-type></time>${clef}</attributes>` +
+          `<time><beats>${score.beatsPerBar}</beats><beat-type>4</beat-type></time>${clef}${transposeXml}</attributes>` +
           `<direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>${bpm}</per-minute></metronome></direction-type><sound tempo="${bpm}"/></direction>` +
           (meta.caption
             ? `<direction placement="above"><direction-type><words>${escapeXml(meta.caption)}</words></direction-type></direction>`
+            : '') +
+          (meta.soundingNote
+            ? `<direction placement="above"><direction-type><words font-style="italic">${escapeXml(meta.soundingNote)}</words></direction-type></direction>`
             : '')
         : '';
     const body = events.map((ev) => noteXml(ev, fifths, score.unitsPerBeat, state, meta)).join('');

@@ -159,6 +159,68 @@ export function fixOctaveJumps(notes: readonly MeasuredNote[]): {
   return { notes: out, fixes };
 }
 
+/**
+ * Octave continuity over the whole melody. A pitch tracker reads a low plucked
+ * string an octave high when its fundamental is weak (small microphones), and
+ * a melody rarely leaps more than a fifth. Each note may stay or move an
+ * octave either way. A step costs its size in semitones, and semitones beyond
+ * a fifth cost three times as much. Moving up costs `moveCost`; moving down
+ * costs `moveCost` × (1 − share) and staying costs `moveCost` × share, where
+ * share is the part of the note's frames whose double period fits clearly
+ * better (`lowerOctaveShare`): the sound itself says how likely the note is
+ * an octave lower, and the melody's line settles the rest. The cheapest path
+ * through all notes is kept (Viterbi), so a run of misread notes moves
+ * together, which the neighbour-median rule cannot do.
+ */
+export function smoothOctaves<T extends { midi: number; lowerOctaveShare?: number }>(
+  notes: readonly T[],
+  moveCost = 4,
+): { notes: T[]; moved: number } {
+  const n = notes.length;
+  if (n < 2) return { notes: [...notes], moved: 0 };
+  const shifts = [-12, 0, 12];
+  const stepCost = (d: number): number => {
+    const a = Math.abs(d);
+    return a <= 7 ? a : 7 + 3 * (a - 7);
+  };
+  const own = (i: number): number[] => {
+    const share = notes[i]!.lowerOctaveShare ?? 0;
+    return [moveCost * (1 - share), moveCost * share, moveCost];
+  };
+  let cost = own(0);
+  const back: number[][] = [];
+  for (let i = 1; i < n; i++) {
+    const mine = own(i);
+    const next: number[] = [];
+    const from: number[] = [];
+    shifts.forEach((s, k) => {
+      let best = Infinity;
+      let arg = 1;
+      shifts.forEach((p, j) => {
+        const c = cost[j]! + stepCost(notes[i]!.midi + s - notes[i - 1]!.midi - p);
+        if (c < best) {
+          best = c;
+          arg = j;
+        }
+      });
+      next.push(best + mine[k]!);
+      from.push(arg);
+    });
+    cost = next;
+    back.push(from);
+  }
+  let k = cost.indexOf(Math.min(...cost));
+  const out: T[] = new Array<T>(n);
+  let moved = 0;
+  for (let i = n - 1; i >= 0; i--) {
+    const s = shifts[k]!;
+    if (s !== 0) moved++;
+    out[i] = s === 0 ? notes[i]! : { ...notes[i]!, midi: notes[i]!.midi + s };
+    if (i > 0) k = back[i - 1]![k]!;
+  }
+  return { notes: out, moved };
+}
+
 export async function analyseMelody(
   channels: readonly Float32Array[],
   sampleRate: number,

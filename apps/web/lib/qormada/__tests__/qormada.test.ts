@@ -1,11 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import type { MeasuredNote, PitchFrame } from '@/lib/daw/pitch';
-import { analyseMelody, fixOctaveJumps, highpass, onsetEnvelope, trackAgreement } from '../melody';
+import { yin, type MeasuredNote, type PitchFrame } from '@/lib/daw/pitch';
+import {
+  analyseMelody,
+  fixOctaveJumps,
+  highpass,
+  onsetEnvelope,
+  smoothOctaves,
+  trackAgreement,
+} from '../melody';
 import { keyFifths, spell, toMusicXml } from '../musicxml';
 import { splitRepeatedNotes } from '../onsets';
-import { decompose, quantize, type TimedNote } from '../quantize';
-import { buildSheet, melodyNotes } from '../sheet';
-import { estimateTempo, estimateTempoFromEnvelope } from '../tempo';
+import { beatPosition, decompose, quantize, type TimedNote } from '../quantize';
+import { buildSheet, melodyNotes, plainKeyShift } from '../sheet';
+import { estimateTempo, estimateTempoFromEnvelope, trackBeats } from '../tempo';
 
 const RATE = 44100;
 
@@ -307,4 +314,156 @@ describe('audio to sheet music', () => {
     expect(toolkit.renderToSVG(1)).toContain('<svg');
     expect(toolkit.renderToMIDI().length).toBeGreaterThan(100);
   }, 60_000);
+});
+
+describe("teacher's sheet", () => {
+  it('follows a player who speeds up, where one fixed tempo drifts off', () => {
+    // Clicks from 100 to 110 BPM over 60 beats, envelope at 10 ms.
+    const clicks: number[] = [];
+    let t = 0.2;
+    for (let i = 0; i < 60; i++) {
+      clicks.push(t);
+      t += 60 / (100 + (10 * i) / 59);
+    }
+    const env = new Float32Array(Math.ceil((t + 0.5) * 100));
+    for (const c of clicks) env[Math.round(c * 100)] = 1;
+    const beats = trackBeats(env, 0.01, 100);
+    expect(beats).not.toBeNull();
+    const near = (c: number): number => Math.min(...beats!.map((b) => Math.abs(b - c)));
+    expect(clicks.filter((c) => near(c) <= 0.02).length).toBeGreaterThanOrEqual(56);
+    // The last click on a fixed 100 BPM grid would be more than a beat late.
+    expect(clicks[59]! - (0.2 + 59 * 0.6)).toBeLessThan(-0.6);
+  });
+
+  it('reads a time between tracked beats', () => {
+    expect(beatPosition([1, 1.5, 2.1], 1.25)).toBeCloseTo(0.5);
+    expect(beatPosition([1, 1.5, 2.1], 1.8)).toBeCloseTo(1.5);
+    expect(beatPosition([1, 1.5, 2.1], 2.7)).toBeCloseTo(3);
+  });
+
+  it('moves a run of notes read an octave high back to the melody', () => {
+    // G A read an octave up, then C D F as played: the fixed line rises by step.
+    const line = [55, 57, 48, 50, 53, 55, 53, 50].map((midi) => ({ midi }));
+    const { notes, moved } = smoothOctaves(line);
+    expect(notes.map((n) => n.midi)).toEqual([43, 45, 48, 50, 53, 55, 53, 50]);
+    expect(moved).toBe(2);
+    // A melody that really leaps a fifth is left alone.
+    expect(smoothOctaves([60, 67, 65, 62, 60].map((midi) => ({ midi }))).moved).toBe(0);
+  });
+
+  it('flags a weak fundamental as octave-lower evidence without changing the pitch', () => {
+    // 110 Hz with a faint fundamental and a strong second harmonic.
+    const rate = 11025;
+    const x = new Float32Array(2048);
+    for (let i = 0; i < x.length; i++) {
+      const ph = (2 * Math.PI * 110 * i) / rate;
+      x[i] = 0.12 * Math.sin(ph) + 0.6 * Math.sin(2 * ph) + 0.1 * Math.sin(3 * ph);
+    }
+    const weak = yin(x, 0, 507, 11, 158, rate);
+    expect(weak!.hz).toBeGreaterThan(200);
+    expect(weak!.lowerOctave).toBe(true);
+    const y = Float32Array.from({ length: 2048 }, (_, i) =>
+      Math.sin((2 * Math.PI * 220 * i) / rate),
+    );
+    expect(yin(y, 0, 507, 11, 158, rate)!.lowerOctave).toBe(false);
+  });
+
+  it('lets the sound decide an octave the line cannot', () => {
+    // G A D F: a fifth down from A is allowed by the line alone...
+    const line = [55, 57, 50, 53].map((midi) => ({ midi }));
+    expect(smoothOctaves(line).moved).toBe(0);
+    // ...but with octave-lower evidence on G and A they move down and the line rises.
+    const heard = [55, 57, 50, 53].map((midi, i) => ({ midi, lowerOctaveShare: i < 2 ? 0.9 : 0 }));
+    expect(smoothOctaves(heard).notes.map((n) => n.midi)).toEqual([43, 45, 50, 53]);
+  });
+
+  it('snaps to eighth notes and writes a re-plucked long note as one held note', () => {
+    // 120 BPM: C D, then G plucked four times over two beats, then E.
+    const b = 0.5;
+    const notes = [
+      note(0, 0.45, 60),
+      note(b, b + 0.4, 62),
+      note(2 * b, 2 * b + 0.2, 67),
+      note(2.5 * b, 2.5 * b + 0.2, 67),
+      note(3.02 * b, 3 * b + 0.2, 67),
+      note(3.5 * b, 4 * b - 0.05, 67),
+      note(4 * b, 5 * b, 64),
+    ];
+    const beatTimes = Array.from({ length: 8 }, (_, i) => i * b);
+    const score = quantize(notes, {
+      bpm: 120,
+      phaseSec: 0,
+      beatsPerBar: 4,
+      fillGaps: 4,
+      beatTimes,
+      snapUnits: 2,
+      joinRepeats: 3,
+    });
+    const first = score.measures[0]!;
+    expect(first.map((e) => [e.midi, e.units])).toEqual([
+      [60, 4],
+      [62, 4],
+      [67, 8],
+    ]);
+    expect(first.some((e) => e.tieStart)).toBe(false);
+    // Two plucks of one pitch stay two notes.
+    const two = quantize([note(0, 0.45, 60), note(b, 2 * b, 60)], {
+      bpm: 120,
+      phaseSec: 0,
+      beatsPerBar: 4,
+      beatTimes,
+      snapUnits: 2,
+      joinRepeats: 3,
+    });
+    expect(two.measures[0]!.filter((e) => e.midi === 60).length).toBe(2);
+  });
+
+  it('starts the bar where the page needs the fewest ties', () => {
+    // Quarter notes that all begin on the off-beat eighth of the tracked beats.
+    const b = 0.5;
+    const notes = Array.from({ length: 8 }, (_, i) => note((i + 0.5) * b, (i + 1.5) * b, 60 + i));
+    const opts = {
+      bpm: 120,
+      phaseSec: 0,
+      beatsPerBar: 4,
+      beatTimes: Array.from({ length: 12 }, (_, i) => i * b),
+      snapUnits: 2,
+    };
+    const ties = (fewestTies: boolean): number =>
+      quantize(notes, { ...opts, fewestTies })
+        .measures.flat()
+        .filter((e) => e.tieStart).length;
+    expect(ties(false)).toBe(8);
+    expect(ties(true)).toBe(0);
+  });
+
+  it('finds the key without sharps or flats and writes a low part up in the treble clef', () => {
+    // F♯ G♯ B C♯ E → one semitone up is G A C D F.
+    expect(plainKeyShift([6, 8, 11, 1, 4])).toBe(1);
+    expect(plainKeyShift([9, 0, 2, 4, 7])).toBe(0);
+    const ev = (midi: number) => ({
+      midi,
+      units: 4,
+      tieStart: false,
+      tieStop: false,
+      measureRest: false,
+      deviationCents: 0,
+      offScale: false,
+    });
+    const xml = toMusicXml(
+      { measures: [[ev(67), ev(69), ev(72), ev(74)]], unitsPerBeat: 4, beatsPerBar: 4, dropped: 0 },
+      {
+        title: 't',
+        bpm: 100,
+        scalePitchClasses: [7, 9, 0, 2, 5],
+        caption: '',
+        showCents: false,
+        writtenShift: 1,
+        writtenOctaves: 2,
+      },
+    );
+    expect(xml).toContain('<clef><sign>G</sign><line>2</line></clef>');
+    expect(xml).toContain('<chromatic>-1</chromatic><octave-change>-2</octave-change>');
+    expect(xml).toContain('<fifths>0</fifths>');
+  });
 });

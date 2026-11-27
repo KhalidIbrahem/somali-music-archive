@@ -12,7 +12,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { analyseMelody, type MelodyAnalysis } from '@/lib/qormada/melody';
 import type { TimedNote } from '@/lib/qormada/quantize';
-import { buildSheet, melodyNotes } from '@/lib/qormada/sheet';
+import { buildSheet, melodyNotes, type SheetStyle } from '@/lib/qormada/sheet';
 import { getToolkit } from '@/lib/verovio';
 
 const MAX_BYTES = 60 * 1024 * 1024;
@@ -86,11 +86,11 @@ export function BrowserTranscriber(): React.JSX.Element {
   const [startSec, setStartSec] = useState(0);
   const [endSec, setEndSec] = useState(0);
   const [analysis, setAnalysis] = useState<MelodyAnalysis | null>(null);
-  const [notes, setNotes] = useState<TimedNote[]>([]);
+  const [style, setStyle] = useState<SheetStyle>('teacher');
   const [bpmText, setBpmText] = useState('');
   const [beatsPerBar, setBeatsPerBar] = useState(4);
   const [transpose, setTranspose] = useState(0);
-  const [showCents, setShowCents] = useState(true);
+  const [showCents, setShowCents] = useState(false);
   const [includeOffScale, setIncludeOffScale] = useState(true);
   const [legato, setLegato] = useState(true);
   const [engraved, setEngraved] = useState<Engraved | null>(null);
@@ -137,7 +137,6 @@ export function BrowserTranscriber(): React.JSX.Element {
   const load = useCallback(async (blob: Blob, name: string): Promise<void> => {
     abortRef.current?.abort();
     setAnalysis(null);
-    setNotes([]);
     setEngraved(null);
     if (blob.size > MAX_BYTES) {
       setPhase({ kind: 'error', message: 'That file is over 60 MB. Try a shorter excerpt.' });
@@ -232,9 +231,8 @@ export function BrowserTranscriber(): React.JSX.Element {
           onProgress: (progress) => setPhase({ kind: 'analysing', progress }),
         },
       );
-      const melody = melodyNotes(result);
+      const melody = melodyNotes(result, style);
       setAnalysis(result);
-      setNotes(melody);
       setBpmText('');
       setPhase(
         melody.length < 2
@@ -256,6 +254,11 @@ export function BrowserTranscriber(): React.JSX.Element {
     return bpmText.trim() !== '' && Number.isFinite(n) && n >= 30 && n <= 240 ? n : null;
   }, [bpmText]);
 
+  const notes = useMemo<TimedNote[]>(
+    () => (analysis ? melodyNotes(analysis, style) : []),
+    [analysis, style],
+  );
+
   const sheet = useMemo(() => {
     if (!analysis || notes.length < 2 || !source) return null;
     return buildSheet(analysis, notes, {
@@ -266,8 +269,20 @@ export function BrowserTranscriber(): React.JSX.Element {
       showCents,
       includeOffScale,
       legato,
+      style,
     });
-  }, [analysis, notes, source, bpm, beatsPerBar, transpose, showCents, includeOffScale, legato]);
+  }, [
+    analysis,
+    notes,
+    source,
+    bpm,
+    beatsPerBar,
+    transpose,
+    showCents,
+    includeOffScale,
+    legato,
+    style,
+  ]);
 
   useEffect(() => {
     if (!sheet) return;
@@ -562,6 +577,21 @@ export function BrowserTranscriber(): React.JSX.Element {
 
           <div className="mt-4 flex flex-wrap items-end gap-3 font-body text-xs text-ink-secondary">
             <label>
+              Sheet style
+              <select
+                value={style}
+                onChange={(e) => {
+                  const next = e.target.value as SheetStyle;
+                  setStyle(next);
+                  setShowCents(next === 'detailed');
+                }}
+                className="mt-1 block rounded-lg border border-line-primary bg-bg-primary px-2 py-1.5 text-sm text-ink-primary"
+              >
+                <option value="teacher">Simple (as a teacher writes it)</option>
+                <option value="detailed">Detailed (every measured event)</option>
+              </select>
+            </label>
+            <label>
               Tempo (BPM)
               <input
                 type="number"
@@ -627,8 +657,11 @@ export function BrowserTranscriber(): React.JSX.Element {
           <p className="mt-2 max-w-3xl font-body text-xs text-ink-tertiary">
             Numbers under notes: how far the note was sung or played from the written pitch, in
             cents (100 = one semitone). <span className="text-danger">Red notes</span> lie outside
-            the measured scale; they are kept because ornaments are music, not errors. Automatic
-            transcription: check it by ear.
+            the measured scale; they are kept because ornaments are music, not errors. The simple
+            style follows the player’s beat, writes eighth notes and longer, joins a long note that
+            was plucked again and again into one, and uses the key without sharps or flats when the
+            scale has one (playback stays at the pitch you played). The detailed style keeps every
+            measured event on a sixteenth grid. Automatic transcription: check it by ear.
           </p>
 
           <div className="mt-4 flex flex-wrap items-center gap-2">
