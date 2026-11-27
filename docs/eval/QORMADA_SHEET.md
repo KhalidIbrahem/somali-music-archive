@@ -100,3 +100,32 @@ production build passes. Headless Chrome on the production build with the
 take's own `.webm`: simple style engraves 134 notes in the treble clef with no
 key signature, switching to detailed gives 199 notes; no sideways scroll at
 1280 and 390 px, no console errors, MusicXML and MIDI download links present.
+
+## Correction, 2026-11-27 (later the same day)
+
+Khalid listened to the Simple style and judged it no closer than before: one
+passage close, the rest not. The numbers above overstated the result.
+
+- **"Found in order" is a weak measure.** The melody uses five note names, so
+  any long sequence aligns well with any other. The same 134 notes in shuffled
+  order still "find" 74 of the 126 score notes on average (best of 200
+  shuffles: 81). The real figure of 96 is only about 22 above chance.
+- **Measured in time** (the recording aligned to the score by chroma DTW, a
+  note counted when it has the right name and starts within 100 ms): precision
+  0.38, recall 0.61, F 0.47 for the notes behind the Simple page. The alignment
+  itself is approximate, so this is a rough figure too.
+- **The take is not the score note for note.** About 266 clear plucks against
+  126 score notes; the median gap between plucks is 0.26 s (an eighth note at
+  this tempo). Of 201 detected notes, 87 have no score note of that name within
+  0.3 s, and 60 of those 87 are also reported by an independent detector
+  (Basic Pitch), so most of them are probably in the playing (re-plucks,
+  passing notes), not detector errors. Not confirmed by ear.
+- **Basic Pitch (Spotify, Apache-2.0) hears somewhat more of the tune**: 106 of
+  126 score notes have a same-name note within 0.3 s, against 96 for the
+  current detector (114 for either). On the time measure it is F 0.51 to 0.55
+  after merging re-plucks, against 0.47 to 0.52. Not a decisive difference.
+  Tested in Python only; nothing in the app uses it.
+
+No rule set tried here turns this take into the engraved score. Three local
+renderings for a listening comparison are in
+`data/raw_incoming/khalid_test_2026-11-26/listen_2026-11-27/` (never public).
