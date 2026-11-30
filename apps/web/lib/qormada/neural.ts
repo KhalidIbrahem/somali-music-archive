@@ -36,6 +36,11 @@ const LAST_NOTE_MAX_SEC = 4;
 const LAST_NOTE_GAP_SEC = 0.15;
 /** A steady pitch the network left unwritten becomes a note when it lasts this long. */
 const FILL_MIN_SEC = 0.2;
+/**
+ * Before the first written note a shorter steady pitch is enough: a recording
+ * often starts on the opening note, too late for the network to see its attack.
+ */
+const LEAD_IN_MIN_SEC = 0.12;
 /** Frames quieter than this below the loudest frame are not used to add or lengthen notes. */
 const FILL_FLOOR_DB = 30;
 
@@ -89,8 +94,10 @@ export function fillFromPitchTrack(
   const added: NeuralNote[] = [];
   let k = 0;
   let run: { start: number; end: number; midi: number } | null = null;
+  const opening = held[0]?.start ?? 0;
   const close = (): void => {
-    if (run && run.end - run.start >= FILL_MIN_SEC && (!scale || scale.has(pc(run.midi)))) {
+    const needed = run && run.end < opening ? LEAD_IN_MIN_SEC : FILL_MIN_SEC;
+    if (run && run.end - run.start >= needed && (!scale || scale.has(pc(run.midi)))) {
       added.push({ start: run.start, end: run.end, midi: run.midi, amp: 0.3 });
     }
     run = null;

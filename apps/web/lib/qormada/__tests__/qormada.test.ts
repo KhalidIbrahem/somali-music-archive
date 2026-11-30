@@ -549,6 +549,18 @@ describe('neural melody line', () => {
     expect(out[1]!.end).toBeCloseTo(1.49, 1);
   });
 
+  it('writes an opening note the network was too late to see', async () => {
+    const { fillFromPitchTrack } = await import('../neural');
+    const hzOf = (m: number): number => 440 * 2 ** ((m - 69) / 12);
+    // 0.18–0.36 s: 42, then the first note the network wrote.
+    const frames = Array.from({ length: 100 }, (_, i) => {
+      const t = i * 0.01;
+      return { t, hz: t >= 0.18 && t < 0.36 ? hzOf(42) : null, clarity: 0.9, db: -20 };
+    });
+    const out = fillFromPitchTrack([n(0.37, 44), n(0.9, 47)], { ...analysis, frames });
+    expect(out.map((x) => x.midi)).toEqual([42, 44, 47]);
+  });
+
   it('writes the sheet from the name the player gives the first note', async () => {
     const { firstNoteShift } = await import('../sheet');
     expect(firstNoteShift(44, 7)).toBe(-1);
