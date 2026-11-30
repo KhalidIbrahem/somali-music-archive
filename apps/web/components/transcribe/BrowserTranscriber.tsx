@@ -44,6 +44,22 @@ const SAMPLES: ReadonlyArray<{
   },
 ];
 
+/** What a player calls the first note; the index is the pitch class. */
+const FIRST_NOTE_NAMES = [
+  'Do (C)',
+  'Do♯ / Re♭',
+  'Re (D)',
+  'Re♯ / Mi♭',
+  'Mi (E)',
+  'Fa (F)',
+  'Fa♯ / Sol♭',
+  'Sol (G)',
+  'Sol♯ / La♭',
+  'La (A)',
+  'La♯ / Si♭',
+  'Si (B)',
+] as const;
+
 interface Source {
   name: string;
   url: string;
@@ -97,6 +113,8 @@ export function BrowserTranscriber(): React.JSX.Element {
   const [bpmText, setBpmText] = useState('');
   const [beatsPerBar, setBeatsPerBar] = useState(4);
   const [transpose, setTranspose] = useState(0);
+  // The name the player gives the first note (pitch class), or null for the plain key.
+  const [firstNote, setFirstNote] = useState<number | null>(null);
   const [showCents, setShowCents] = useState(false);
   const [includeOffScale, setIncludeOffScale] = useState(true);
   const [legato, setLegato] = useState(true);
@@ -294,6 +312,7 @@ export function BrowserTranscriber(): React.JSX.Element {
       includeOffScale,
       legato,
       style,
+      firstNote,
     });
   }, [
     analysis,
@@ -306,6 +325,7 @@ export function BrowserTranscriber(): React.JSX.Element {
     includeOffScale,
     legato,
     style,
+    firstNote,
   ]);
 
   useEffect(() => {
@@ -652,6 +672,25 @@ export function BrowserTranscriber(): React.JSX.Element {
                 <option value={2}>2/4</option>
               </select>
             </label>
+            {style === 'teacher' ? (
+              <label>
+                First note is
+                <select
+                  value={firstNote === null ? 'auto' : String(firstNote)}
+                  onChange={(e) =>
+                    setFirstNote(e.target.value === 'auto' ? null : Number(e.target.value))
+                  }
+                  className="mt-1 block rounded-lg border border-line-primary bg-bg-primary px-2 py-1.5 text-sm text-ink-primary"
+                >
+                  <option value="auto">not set (plain key)</option>
+                  {FIRST_NOTE_NAMES.map((name, pc) => (
+                    <option key={name} value={pc}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
             <label>
               Transpose
               <select
@@ -700,8 +739,9 @@ export function BrowserTranscriber(): React.JSX.Element {
             recording with accompaniment), follows the player’s beat, writes eighth notes and
             longer, joins a long note that was plucked again and again into one, and uses the key
             without sharps or flats when the scale has one (playback stays at the pitch you played).
-            The detailed style keeps every measured event on a sixteenth grid. Automatic
-            transcription: check it by ear.
+            If your instrument is tuned away from concert pitch, set “First note is” to the name you
+            give the first note, and the sheet is written in your key. The detailed style keeps
+            every measured event on a sixteenth grid. Automatic transcription: check it by ear.
           </p>
 
           <div className="mt-4 flex flex-wrap items-center gap-2">

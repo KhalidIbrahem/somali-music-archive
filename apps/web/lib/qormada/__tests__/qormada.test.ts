@@ -532,6 +532,51 @@ describe('neural melody line', () => {
     expect(line[0]!.end).toBeCloseTo(0.2);
   });
 
+  it('holds a note while the pitch track hears it and writes a steady pitch the network missed', async () => {
+    const { fillFromPitchTrack } = await import('../neural');
+    const hzOf = (m: number): number => 440 * 2 ** ((m - 69) / 12);
+    // 0–1 s: 42 the whole time (the network wrote only a fragment); 1–1.5 s: 45, unwritten;
+    // 1.5–1.6 s: 47, too short; 2 s: the next written note; after 3 s: a very quiet 49.
+    const frames = Array.from({ length: 400 }, (_, i) => {
+      const t = i * 0.01;
+      const midi = t < 1 ? 42 : t < 1.5 ? 45 : t < 1.6 ? 47 : t >= 3 ? 49 : null;
+      return { t, hz: midi === null ? null : hzOf(midi), clarity: 0.9, db: t >= 3 ? -70 : -20 };
+    });
+    const out = fillFromPitchTrack([n(0.1, 42, 0.6, 0.2), n(2, 44)], { ...analysis, frames });
+    expect(out.map((x) => x.midi)).toEqual([42, 45, 44]);
+    expect(out[0]!.end).toBeCloseTo(0.99, 1);
+    expect(out[1]!.start).toBeCloseTo(1.0, 1);
+    expect(out[1]!.end).toBeCloseTo(1.49, 1);
+  });
+
+  it('writes the sheet from the name the player gives the first note', async () => {
+    const { firstNoteShift } = await import('../sheet');
+    expect(firstNoteShift(44, 7)).toBe(-1);
+    expect(firstNoteShift(44, 9)).toBe(1);
+    expect(firstNoteShift(43, 7)).toBe(0);
+    const notes: TimedNote[] = [44, 47, 49, 52, 54, 52, 49, 44].map((midi, i) => ({
+      start: i * 0.5,
+      end: i * 0.5 + 0.45,
+      midi,
+      deviationCents: 0,
+      offScale: false,
+      confidence: 0.9,
+    }));
+    const base = {
+      title: 't',
+      bpm: 120,
+      beatsPerBar: 4,
+      transpose: 0,
+      showCents: false,
+      includeOffScale: true,
+      legato: true,
+    };
+    const sheet = buildSheet({ ...analysis, durationSec: 4 }, notes, { ...base, firstNote: 7 });
+    expect(sheet.writtenShift).toBe(-1);
+    expect(sheet.xml).toMatch(/<step>G<\/step>/);
+    expect(buildSheet({ ...analysis, durationSec: 4 }, notes, base).writtenShift).toBe(0);
+  });
+
   it('is used by the simple style only, and only when it found a melody', async () => {
     const { melodyNotes } = await import('../sheet');
     const heard = [n(0, 50), n(0.5, 52), n(1, 54)];

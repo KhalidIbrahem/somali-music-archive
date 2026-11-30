@@ -199,3 +199,25 @@ should stay on the neural detector needs more real solo recordings with
 written sheets.
 
 Reproduce: `npx tsx scripts/qormada-eval/sheet-notes.ts --style teacher --neural <cache.json> --out sheet.json take.wav`.
+
+## Held notes, missed low notes and the player's key, 2026-11-30
+
+Khalid by ear: most of the take is close, "many places" are not detected, and
+the song starts on Sol (fifth course, ring finger).
+
+- **Missed notes.** Of 349 attacks in the take, 45 fell where the melody line
+  had no note at all, mostly low notes held with repeated strokes (F♯2 at 7.6 s
+  for 0.9 s, at 23.5 s, at 62.4 s for 1.6 s). Basic Pitch wrote a fragment or
+  nothing there; the YIN track heard the note throughout. `fillFromPitchTrack`
+  in `neural.ts` now holds each note while the pitch track still hears its name
+  (never past the next note) and writes a steady scale pitch of 0.2 s or more
+  that has no note. Attacks with no note: 45 → 23 (most of the rest are after
+  the last note or before the first). Page: 166 notes, 100 of 126 score notes
+  within 0.3 s (was 99), rests 9 → 4. Another 80 to 100 attacks are re-plucks
+  inside a note the sheet writes once, by design.
+- **The player's key.** The first note sounds G♯2 − 7 c: the oud is about a
+  semitone above concert pitch, so the page wrote A where the player says Sol.
+  New control "First note is" (simple style): the sheet is written so the first
+  note has that name (`firstNote` in `SheetOptions`, `firstNoteShift`). With
+  Sol the take reads G B♭ C E♭ F in two flats. Playback is unchanged. It relies
+  on the first detected note being right.

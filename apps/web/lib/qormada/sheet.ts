@@ -35,6 +35,13 @@ export interface SheetOptions {
   legato: boolean;
   /** 'teacher' (default): a plain sheet a musician would write; 'detailed': every measured event. */
   style?: SheetStyle;
+  /**
+   * Simple style: the name the player gives the first note, as a pitch class
+   * (0 = C … 7 = G). The sheet is then written in that key instead of the
+   * plain one, for an instrument tuned away from concert pitch. Playback is
+   * unchanged.
+   */
+  firstNote?: number | null;
 }
 
 export type SheetStyle = 'teacher' | 'detailed';
@@ -90,6 +97,12 @@ export function plainKeyShift(scalePcs: readonly number[]): number {
   return 0;
 }
 
+/** Nearest transposition (−5 … +6 semitones) that gives `midi` the pitch class `pc`. */
+export function firstNoteShift(midi: number, pc: number): number {
+  const d = (((pc - midi) % 12) + 12) % 12;
+  return d > 6 ? d - 12 : d;
+}
+
 function median(xs: readonly number[]): number {
   const s = [...xs].sort((a, b) => a - b);
   return s[Math.floor(s.length / 2)] ?? 0;
@@ -125,7 +138,13 @@ export function buildSheet(
   const soundingPcs = fit
     ? fit.degrees.map((d) => (((fit.tonic + d + opts.transpose) % 12) + 12) % 12)
     : null;
-  const writtenShift = teacher && soundingPcs ? plainKeyShift(soundingPcs) : 0;
+  const named = teacher && opts.firstNote != null && kept[0] ? opts.firstNote : null;
+  const writtenShift =
+    named !== null
+      ? firstNoteShift(Math.round(kept[0]!.midi) + opts.transpose, named)
+      : teacher && soundingPcs
+        ? plainKeyShift(soundingPcs)
+        : 0;
   const scalePcs = soundingPcs ? soundingPcs.map((pc) => (pc + writtenShift + 12) % 12) : null;
   // Octaves up that bring the melody's middle nearest the middle line of the treble staff (B4).
   const middle = median(kept.map((n) => n.midi)) + opts.transpose + writtenShift;

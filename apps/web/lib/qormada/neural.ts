@@ -34,6 +34,83 @@ export const REPLUCK_SEC = 0.4;
 /** The last note may be lengthened up to this, over gaps in the pitch track up to LAST_NOTE_GAP_SEC. */
 const LAST_NOTE_MAX_SEC = 4;
 const LAST_NOTE_GAP_SEC = 0.15;
+/** A steady pitch the network left unwritten becomes a note when it lasts this long. */
+const FILL_MIN_SEC = 0.2;
+/** Frames quieter than this below the loudest frame are not used to add or lengthen notes. */
+const FILL_FLOOR_DB = 30;
+
+interface TrackFrame {
+  t: number;
+  /** Nearest semitone on the recording's own tuning, or null when unvoiced or too quiet. */
+  midi: number | null;
+}
+
+function trackFrames(analysis: PitchAnalysis): TrackFrame[] {
+  let peak = -Infinity;
+  for (const f of analysis.frames) if (f.hz !== null && f.db > peak) peak = f.db;
+  return analysis.frames.map((f) => ({
+    t: f.t,
+    midi:
+      f.hz === null || f.db < peak - FILL_FLOOR_DB
+        ? null
+        : Math.round((hzToCents(f.hz) - analysis.offsetCents) / 100 + 69),
+  }));
+}
+
+/**
+ * The network writes a pluck and lets go early: a low note held with repeated
+ * strokes comes out as a fragment or not at all, while the pitch track hears it
+ * the whole time. Each note is therefore held for as long as the track still
+ * hears its name (never past the next note), and a steady scale pitch of
+ * `FILL_MIN_SEC` or more in a stretch with no note becomes a note.
+ */
+export function fillFromPitchTrack(
+  notes: readonly NeuralNote[],
+  analysis: PitchAnalysis,
+): NeuralNote[] {
+  const frames = trackFrames(analysis);
+  const fit = analysis.fit;
+  const scale = fit ? new Set(fit.degrees.map((d) => (fit.tonic + d) % 12)) : null;
+  const pc = (m: number): number => ((m % 12) + 12) % 12;
+  const held = notes.map((n) => ({ ...n }));
+  let i = 0;
+  held.forEach((n, k) => {
+    const limit = held[k + 1]?.start ?? Infinity;
+    while (i < frames.length && frames[i]!.t <= n.end) i++;
+    let end = n.end;
+    for (let j = i; j < frames.length; j++) {
+      const f = frames[j]!;
+      if (f.t >= limit || f.t - end > LAST_NOTE_GAP_SEC) break;
+      if (f.midi !== null && pc(f.midi) === pc(n.midi)) end = f.t;
+    }
+    n.end = Math.min(end, limit);
+  });
+  // Steady runs of the pitch track that fall where no note is written.
+  const added: NeuralNote[] = [];
+  let k = 0;
+  let run: { start: number; end: number; midi: number } | null = null;
+  const close = (): void => {
+    if (run && run.end - run.start >= FILL_MIN_SEC && (!scale || scale.has(pc(run.midi)))) {
+      added.push({ start: run.start, end: run.end, midi: run.midi, amp: 0.3 });
+    }
+    run = null;
+  };
+  for (const f of frames) {
+    while (k < held.length && held[k]!.end < f.t) k++;
+    const covered = k < held.length && held[k]!.start <= f.t;
+    if (covered || f.midi === null) {
+      if (covered || (run && f.t - run.end > LAST_NOTE_GAP_SEC)) close();
+      continue;
+    }
+    if (run && run.midi === f.midi) run.end = f.t;
+    else {
+      close();
+      run = { start: f.t, end: f.t, midi: f.midi };
+    }
+  }
+  close();
+  return [...held, ...added].sort((a, b) => a.start - b.start);
+}
 const ONSET_THRESHOLD = 0.6;
 const FRAME_THRESHOLD = 0.4;
 /** 9 model frames of 256 samples at 22.05 kHz, about 100 ms. */
@@ -137,7 +214,7 @@ export function melodyFromNeural(
   analysis: PitchAnalysis,
   repluckSec = REPLUCK_SEC,
 ): TimedNote[] {
-  const line = smoothOctaves(onePerPluck(neural)).notes;
+  const line = smoothOctaves(fillFromPitchTrack(onePerPluck(neural), analysis)).notes;
   const joined: NeuralNote[] = [];
   for (const n of line) {
     const last = joined[joined.length - 1];

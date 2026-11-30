@@ -33,6 +33,7 @@ async function main(): Promise<void> {
   let cache: string | null = null;
   let bpm: number | null = null;
   let neuralCache: string | null = null;
+  let firstNote: number | null = null;
   let file = '';
   const melody: MelodyOptions = {};
   for (let i = 0; i < args.length; i++) {
@@ -42,6 +43,7 @@ async function main(): Promise<void> {
     else if (a === '--cache') cache = args[++i] ?? null;
     else if (a === '--neural') neuralCache = args[++i] ?? null;
     else if (a === '--bpm') bpm = Number(args[++i]);
+    else if (a === '--first-note') firstNote = Number(args[++i]);
     else file = a;
   }
   let analysis: MelodyAnalysis;
@@ -79,6 +81,7 @@ async function main(): Promise<void> {
     includeOffScale: true,
     legato: true,
     style,
+    firstNote,
   });
   writeFileSync(
     out,
