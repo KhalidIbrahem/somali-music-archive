@@ -467,3 +467,91 @@ describe("teacher's sheet", () => {
     expect(xml).toContain('<fifths>0</fifths>');
   });
 });
+
+describe('quick turns on the eighth grid', () => {
+  const tn = (start: number, midi: number) => ({
+    start,
+    end: start + 0.12,
+    midi,
+    deviationCents: 0,
+    offScale: false,
+    confidence: 1,
+  });
+  const pitches = (o: Parameters<typeof quantize>[1]) =>
+    quantize([tn(0, 60), tn(0.64, 62), tn(0.83, 60), tn(1.1, 62)], o)
+      .measures.flat()
+      .filter((e) => e.midi !== null && !e.tieStop)
+      .map((e) => e.midi);
+  const base = { bpm: 120, phaseSec: 0, beatsPerBar: 4, snapUnits: 2 };
+
+  it('keeps both notes that land on one step by moving one to the free neighbour', () => {
+    expect(pitches(base)).toEqual([60, 62, 62]);
+    expect(pitches({ ...base, spreadCollisions: true })).toEqual([60, 62, 60, 62]);
+  });
+});
+
+describe('neural melody line', () => {
+  const analysis = {
+    durationSec: 4,
+    frames: [],
+    offsetCents: 0,
+    fit: null,
+    notes: [],
+  };
+  const n = (start: number, midi: number, amp = 0.6, len = 0.2) => ({
+    start,
+    end: start + len,
+    midi,
+    amp,
+  });
+
+  it('keeps one note per pluck: octave doubles join on the lower, else the stronger wins', async () => {
+    const { onePerPluck } = await import('../neural');
+    const out = onePerPluck([n(0, 56), n(0.02, 44, 0.5), n(1, 47, 0.4), n(1.03, 52, 0.7)]);
+    expect(out.map((x) => x.midi)).toEqual([44, 52]);
+  });
+
+  it('writes a re-plucked note once and keeps a later repeat', async () => {
+    const { melodyFromNeural } = await import('../neural');
+    const line = melodyFromNeural([n(0, 50), n(0.25, 50), n(0.5, 52), n(1.5, 52)], analysis);
+    expect(line.map((x) => x.midi)).toEqual([50, 52, 52]);
+    expect(line[0]!.end).toBeCloseTo(0.45);
+  });
+
+  it('lets the last note last as long as the pitch track still hears it', async () => {
+    const { melodyFromNeural } = await import('../neural');
+    const hz = 440 * 2 ** ((52 - 69) / 12);
+    const frames = Array.from({ length: 150 }, (_, i) => ({
+      t: 1 + i * 0.01,
+      hz: i < 120 ? hz : null,
+      clarity: 0.9,
+      db: -20,
+    }));
+    const line = melodyFromNeural([n(0, 50), n(1, 52, 0.6, 0.12)], { ...analysis, frames });
+    expect(line[1]!.end).toBeCloseTo(2.19, 1);
+    expect(line[0]!.end).toBeCloseTo(0.2);
+  });
+
+  it('is used by the simple style only, and only when it found a melody', async () => {
+    const { melodyNotes } = await import('../sheet');
+    const heard = [n(0, 50), n(0.5, 52), n(1, 54)];
+    expect(melodyNotes(analysis, 'teacher', heard)).toHaveLength(3);
+    expect(melodyNotes(analysis, 'detailed', heard)).toHaveLength(0);
+    expect(melodyNotes(analysis, 'teacher', [n(0, 50)])).toHaveLength(0);
+  });
+
+  it('resamples to 22.05 kHz and cuts the chosen span', async () => {
+    const { monoSpan, toNeuralRate } = await import('../neural');
+    const ch = Float32Array.from({ length: 44100 }, (_, i) =>
+      Math.sin((2 * Math.PI * 220 * i) / 44100),
+    );
+    const span = monoSpan([ch, ch], 44100, 0.5, 1);
+    expect(span.length).toBe(22050);
+    const down = toNeuralRate(span, 44100);
+    expect(down.length).toBe(11025);
+    let crossings = 0;
+    for (let i = 1; i < down.length; i++) if (down[i - 1]! < 0 && down[i]! >= 0) crossings++;
+    expect(crossings).toBeGreaterThanOrEqual(109);
+    expect(crossings).toBeLessThanOrEqual(111);
+  });
+});

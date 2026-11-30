@@ -1,0 +1,186 @@
+/**
+ * A second note detector for the simple sheet style: Basic Pitch (Spotify,
+ * Apache-2.0; Bittner et al., ICASSP 2022), a small neural network that hears
+ * several notes at once. On a plucked instrument the previous string keeps
+ * ringing under the next note, and a one-pitch-at-a-time tracker drops short
+ * notes there; this one keeps them. Runs in the browser (TensorFlow.js), the
+ * model is served from /models/basic-pitch, nothing is uploaded.
+ *
+ * `melodyFromNeural` then reduces its notes to one melody line: octave doubles
+ * of one pluck become one note, the octave line is kept continuous, and a note
+ * plucked again within `REPLUCK_SEC` is written once. The scale, the tuning
+ * offset and each note's cents still come from the pitch analysis
+ * (lib/daw/pitch.ts). Measured in docs/eval/QORMADA_SHEET.md.
+ */
+
+import { hzToCents, type PitchAnalysis } from '@/lib/daw/pitch';
+import { smoothOctaves } from './melody';
+import type { TimedNote } from './quantize';
+
+export interface NeuralNote {
+  start: number;
+  end: number;
+  midi: number;
+  /** Model activation, 0–1. */
+  amp: number;
+}
+
+export const NEURAL_RATE = 22050;
+export const NEURAL_MODEL_URL = '/models/basic-pitch/model.json';
+/** Notes that start closer together than this are one pluck. */
+const SAME_PLUCK_SEC = 0.07;
+/** The same note name again within this time is a re-pluck, written as one note. */
+export const REPLUCK_SEC = 0.4;
+/** The last note may be lengthened up to this, over gaps in the pitch track up to LAST_NOTE_GAP_SEC. */
+const LAST_NOTE_MAX_SEC = 4;
+const LAST_NOTE_GAP_SEC = 0.15;
+const ONSET_THRESHOLD = 0.6;
+const FRAME_THRESHOLD = 0.4;
+/** 9 model frames of 256 samples at 22.05 kHz, about 100 ms. */
+const MIN_NOTE_FRAMES = 9;
+
+/** The chosen span of a recording as one channel at its own sample rate. */
+export function monoSpan(
+  channels: readonly Float32Array[],
+  sampleRate: number,
+  startSec: number,
+  endSec: number,
+): Float32Array {
+  const a = Math.max(0, Math.floor(startSec * sampleRate));
+  const b = Math.min(channels[0]?.length ?? 0, Math.ceil(endSec * sampleRate));
+  const out = new Float32Array(Math.max(0, b - a));
+  for (const ch of channels) for (let i = a; i < b; i++) out[i - a]! += ch[i]! / channels.length;
+  return out;
+}
+
+/** Mono samples at any rate to 22.05 kHz (linear interpolation after a short average when going down). */
+export function toNeuralRate(samples: Float32Array, rate: number): Float32Array {
+  if (rate === NEURAL_RATE) return samples;
+  const step = rate / NEURAL_RATE;
+  const out = new Float32Array(Math.floor(samples.length / step));
+  const half = Math.max(0, Math.floor(step / 2));
+  for (let i = 0; i < out.length; i++) {
+    const x = i * step;
+    const k = Math.floor(x);
+    let a = 0;
+    let n = 0;
+    for (let j = k - half; j <= k + half + 1; j++) {
+      if (j < 0 || j >= samples.length) continue;
+      const w = 1 - Math.min(1, Math.abs(j - x) / (half + 1));
+      a += samples[j]! * w;
+      n += w;
+    }
+    out[i] = n > 0 ? a / n : 0;
+  }
+  return out;
+}
+
+/** Runs the network. `model` is a URL, or a loaded graph model (tests, Node). */
+export async function detectNotes(
+  samples22k: Float32Array,
+  model: unknown = NEURAL_MODEL_URL,
+  onProgress?: (fraction: number) => void,
+): Promise<NeuralNote[]> {
+  const { BasicPitch, outputToNotesPoly, noteFramesToTime } = await import('@spotify/basic-pitch');
+  const net = new BasicPitch(model as ConstructorParameters<typeof BasicPitch>[0]);
+  const frames: number[][] = [];
+  const onsets: number[][] = [];
+  await net.evaluateModel(
+    samples22k,
+    (f, o) => {
+      frames.push(...f);
+      onsets.push(...o);
+    },
+    (p) => onProgress?.(p),
+  );
+  return noteFramesToTime(
+    outputToNotesPoly(frames, onsets, ONSET_THRESHOLD, FRAME_THRESHOLD, MIN_NOTE_FRAMES),
+  )
+    .map((n) => ({
+      start: n.startTimeSeconds,
+      end: n.startTimeSeconds + n.durationSeconds,
+      midi: n.pitchMidi,
+      amp: n.amplitude,
+    }))
+    .sort((a, b) => a.start - b.start || a.midi - b.midi);
+}
+
+/** One note per pluck: octave doubles joined (the lower kept), otherwise the stronger note. */
+export function onePerPluck(notes: readonly NeuralNote[]): NeuralNote[] {
+  const out: NeuralNote[] = [];
+  for (const n of [...notes].sort((a, b) => a.start - b.start)) {
+    const last = out[out.length - 1];
+    if (last && n.start - last.start < SAME_PLUCK_SEC) {
+      if ((n.midi - last.midi) % 12 === 0) {
+        last.end = Math.max(last.end, n.end);
+        last.amp = Math.max(last.amp, n.amp);
+        last.midi = Math.min(last.midi, n.midi);
+      } else if (n.amp > last.amp) {
+        out[out.length - 1] = { ...n };
+      }
+    } else {
+      out.push({ ...n });
+    }
+  }
+  return out;
+}
+
+function median(xs: number[]): number {
+  const s = [...xs].sort((a, b) => a - b);
+  const m = s.length >> 1;
+  return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
+}
+
+/** The melody line a sheet is written from. Empty when the network found too little. */
+export function melodyFromNeural(
+  neural: readonly NeuralNote[],
+  analysis: PitchAnalysis,
+  repluckSec = REPLUCK_SEC,
+): TimedNote[] {
+  const line = smoothOctaves(onePerPluck(neural)).notes;
+  const joined: NeuralNote[] = [];
+  for (const n of line) {
+    const last = joined[joined.length - 1];
+    if (last && last.midi === n.midi && n.start - last.start <= repluckSec) {
+      last.end = Math.max(last.end, n.end);
+      last.amp = Math.max(last.amp, n.amp);
+    } else {
+      joined.push({ ...n });
+    }
+  }
+  // The network ends a note when its activation fades, well before the string does. Inside the
+  // melody the next note sets the length; the last note has none, so it lasts as long as the
+  // pitch track still hears that note name (up to LAST_NOTE_MAX_SEC).
+  const final = joined[joined.length - 1];
+  if (final) {
+    let end = final.end;
+    for (const f of analysis.frames) {
+      if (f.t <= end) continue;
+      if (f.t - end > LAST_NOTE_GAP_SEC || f.t - final.start > LAST_NOTE_MAX_SEC) break;
+      if (f.hz === null) continue;
+      const pc = Math.round((hzToCents(f.hz) - analysis.offsetCents) / 100 + 69);
+      if ((((pc - final.midi) % 12) + 12) % 12 === 0) end = f.t;
+    }
+    final.end = end;
+  }
+  const fit = analysis.fit;
+  const scale = fit ? new Set(fit.degrees.map((d) => (fit.tonic + d) % 12)) : null;
+  return joined.map((n) => {
+    // Cents from the measured pitch track, any octave, when it agrees on the note name.
+    const devs: number[] = [];
+    for (const f of analysis.frames) {
+      if (f.t < n.start || f.t > n.end || f.hz === null) continue;
+      const c = hzToCents(f.hz) + 6900 - analysis.offsetCents - n.midi * 100;
+      const folded = ((((c + 600) % 1200) + 1200) % 1200) - 600;
+      if (Math.abs(folded) <= 50) devs.push(folded);
+    }
+    return {
+      start: n.start,
+      end: n.end,
+      midi: n.midi,
+      deviationCents: devs.length > 0 ? Math.round(median(devs)) : 0,
+      offScale: scale ? !scale.has(((n.midi % 12) + 12) % 12) : false,
+      confidence: n.amp,
+    };
+  });
+}

@@ -44,6 +44,8 @@ export interface QuantizeOptions {
    * with a rest of that length.
    */
   fewestTies?: boolean;
+  /** Two different notes on one grid step: move one to the neighbouring free step instead of dropping it. */
+  spreadCollisions?: boolean;
 }
 
 export interface NotatedEvent {
@@ -139,6 +141,7 @@ export function quantize(
     snapUnits = 1,
     joinRepeats = 0,
     fewestTies = false,
+    spreadCollisions = false,
   }: QuantizeOptions,
 ): QuantizedScore {
   const barUnits = beatsPerBar * unitsPerBeat;
@@ -154,10 +157,9 @@ export function quantize(
   const firstBeat = warp
     ? Math.floor(beatPosition(warp, first.start) + snap / unitsPerBeat / 2)
     : 0;
-  const step = (t: number): number =>
-    Math.round(
-      (warp ? (beatPosition(warp, t) - firstBeat) * unitsPerBeat : (t - origin) / unitSec) / snap,
-    ) * snap;
+  const exact = (t: number): number =>
+    warp ? (beatPosition(warp, t) - firstBeat) * unitsPerBeat : (t - origin) / unitSec;
+  const step = (t: number): number => Math.round(exact(t) / snap) * snap;
 
   const placed: GridNote[] = [];
   let dropped = 0;
@@ -165,6 +167,27 @@ export function quantize(
     const s = Math.max(0, step(note.start));
     const e = Math.max(s + snap, step(note.end));
     const prev = placed[placed.length - 1];
+    if (prev && s <= prev.s && spreadCollisions && note.midi !== prev.note.midi) {
+      // Two different notes on one grid step (a quick turn): move the earlier one a step back
+      // or this one a step on, whichever stays closer to where it was played, if that is
+      // within one step. Otherwise fall through and keep one.
+      const before = placed[placed.length - 2];
+      const back = prev.s - snap;
+      const costBack =
+        back >= 0 && (!before || before.s < back)
+          ? Math.abs(back - exact(prev.note.start))
+          : Infinity;
+      const costOn = Math.abs(prev.s + snap - exact(note.start));
+      if (Math.min(costBack, costOn) <= snap) {
+        if (costBack <= costOn) {
+          prev.s = back;
+          if (before && before.e > back) before.e = back;
+        }
+        prev.e = prev.s + snap;
+        placed.push({ s: prev.e, e: Math.max(prev.e + snap, e), note });
+        continue;
+      }
+    }
     if (prev && s <= prev.s) {
       // Same grid step: keep the longer of the two.
       if (e - s > prev.e - prev.s) placed[placed.length - 1] = { s: prev.s, e, note };

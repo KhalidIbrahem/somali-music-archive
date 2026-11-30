@@ -129,3 +129,51 @@ passage close, the rest not. The numbers above overstated the result.
 No rule set tried here turns this take into the engraved score. Three local
 renderings for a listening comparison are in
 `data/raw_incoming/khalid_test_2026-11-26/listen_2026-11-27/` (never public).
+
+## Neural note detector for the Simple style, 2026-11-29
+
+Khalid compared three local renderings by ear (2026-11-29) and judged the one
+built from Basic Pitch notes, snapped to the beat, "close". The Simple style
+now takes its notes from Basic Pitch (Spotify, Apache-2.0; `@spotify/basic-pitch`
+1.0.1 on TensorFlow.js, model served from `/models/basic-pitch`, 0.9 MB, run in
+the browser, nothing uploaded): `apps/web/lib/qormada/neural.ts`. Octave
+doubles of one pluck become one note, the octave line is smoothed as before,
+and the same note again within 0.4 s is written once. The scale, tuning offset
+and cents still come from the YIN analysis. If the network cannot run, the page
+falls back to the previous detector. The Detailed style is unchanged.
+
+The same take, the page as engraved, placed in time by the tracked beats and
+compared with the score aligned to the recording (approximate, see above):
+
+| | Simple, YIN notes | Simple, Basic Pitch notes |
+| --- | --- | --- |
+| Notes on the page (score: 126) | 134 | 156 |
+| Score notes with a same-name page note within 0.3 s | 84 | 95 |
+| Page notes with no such score note | 49 | 64 |
+| One-to-one within 0.15 s: precision / recall / F | 0.54 / 0.58 / 0.56 | 0.54 / 0.67 / 0.60 |
+| Leaps of nine semitones or more | 2 | 1 |
+| Ties / rests | 34 / 9 | 35 / 9 |
+
+More of the tune is on the page; it is still not the engraved score, and the
+take has about twice the score's plucks. One take, one listener.
+
+Two further changes the same evening, after Khalid heard a wrong note at the end:
+
+- **Quick turns.** Two different notes that round to the same eighth-note step
+  used to leave one note; the last bar's C♯ B C♯ became C♯ C♯. One of the two
+  is now moved to the free neighbouring step when that is within one step of
+  where it was played (`spreadCollisions` in `quantize.ts`). On the take: 165
+  notes on the page, 99 of 126 score notes with a same-name page note within
+  0.3 s (was 95), precision / recall / F 0.53 / 0.70 / 0.60.
+- **The last note** lasts as long as the pitch track still hears it (it has no
+  next note to set its length).
+
+**Singing is worse with this detector.** vocadito, note F (onset and pitch),
+simple style: 0.685 [0.655, 0.714] with the YIN notes, 0.519 [0.486, 0.552]
+with Basic Pitch. Two measures tried for telling a plucked recording from a
+sung one (level decay inside notes; share of notes with a sharp attack) did not
+separate the take from the singing set, so the page asks: **Instrument**,
+"Plucked strings" (default, Basic Pitch) or "Voice, flute or bowed" (YIN). The
+benchmark figures in `QORMADA_EVAL.md` are for the second setting.
+
+Reproduce: `npx tsx scripts/qormada-eval/sheet-notes.ts --style teacher --neural <cache.json> --out sheet.json take.wav`.

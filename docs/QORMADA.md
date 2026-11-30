@@ -14,6 +14,13 @@ continuous over the melody, an eighth-note grid, re-plucked long notes joined, t
 the key without accidentals. **Detailed** is the pipeline below, unchanged. What each rule does
 and what it measured on a real oud take: [`docs/eval/QORMADA_SHEET.md`](eval/QORMADA_SHEET.md).
 
+Since 2026-11-29 the simple style's notes come from a second detector, Basic Pitch (a small
+neural network, Apache-2.0, `lib/qormada/neural.ts`, model in `public/models/basic-pitch/`),
+which keeps short notes that sound while the previous string still rings. It is loaded only
+when a recording is transcribed; if it fails the page uses the YIN notes. It is worse on singing
+(vocadito note F 0.52 against 0.69), so the page has an **Instrument** choice: plucked strings
+(default) or voice, flute or bowed (YIN notes).
+
 ## Pipeline
 
 | step         | file                                           | what it does                                                                                                                                                                                                                                                             |

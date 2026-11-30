@@ -11,6 +11,13 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { analyseMelody, type MelodyAnalysis } from '@/lib/qormada/melody';
+import {
+  NEURAL_MODEL_URL,
+  detectNotes,
+  monoSpan,
+  toNeuralRate,
+  type NeuralNote,
+} from '@/lib/qormada/neural';
 import type { TimedNote } from '@/lib/qormada/quantize';
 import { buildSheet, melodyNotes, type SheetStyle } from '@/lib/qormada/sheet';
 import { getToolkit } from '@/lib/verovio';
@@ -93,6 +100,10 @@ export function BrowserTranscriber(): React.JSX.Element {
   const [showCents, setShowCents] = useState(false);
   const [includeOffScale, setIncludeOffScale] = useState(true);
   const [legato, setLegato] = useState(true);
+  const [neural, setNeural] = useState<NeuralNote[] | null>(null);
+  // Which detector writes the simple sheet: the neural one hears plucked strings better and
+  // singing worse (docs/eval/QORMADA_SHEET.md), and nothing measured here tells the two apart.
+  const [plucked, setPlucked] = useState(true);
   const [engraved, setEngraved] = useState<Engraved | null>(null);
   const [engraveError, setEngraveError] = useState<string | null>(null);
   const [zoom, setZoom] = useState(1);
@@ -228,10 +239,23 @@ export function BrowserTranscriber(): React.JSX.Element {
         { startSec, endSec },
         {
           signal: controller.signal,
-          onProgress: (progress) => setPhase({ kind: 'analysing', progress }),
+          onProgress: (progress) => setPhase({ kind: 'analysing', progress: progress * 0.6 }),
         },
       );
-      const melody = melodyNotes(result, style);
+      // Second detector for the simple style. If it cannot run here, the page falls back to the first.
+      let heard: NeuralNote[] | null = null;
+      try {
+        const mono = monoSpan(source.channels, source.sampleRate, startSec, endSec);
+        heard = await detectNotes(toNeuralRate(mono, source.sampleRate), NEURAL_MODEL_URL, (p) =>
+          setPhase({ kind: 'analysing', progress: 0.6 + 0.4 * p }),
+        );
+        if (controller.signal.aborted) throw new DOMException('aborted', 'AbortError');
+      } catch (e) {
+        if (e instanceof DOMException && e.name === 'AbortError') throw e;
+        heard = null;
+      }
+      const melody = melodyNotes(result, style, plucked ? heard : null);
+      setNeural(heard);
       setAnalysis(result);
       setBpmText('');
       setPhase(
@@ -255,8 +279,8 @@ export function BrowserTranscriber(): React.JSX.Element {
   }, [bpmText]);
 
   const notes = useMemo<TimedNote[]>(
-    () => (analysis ? melodyNotes(analysis, style) : []),
-    [analysis, style],
+    () => (analysis ? melodyNotes(analysis, style, plucked ? neural : null) : []),
+    [analysis, style, neural, plucked],
   );
 
   const sheet = useMemo(() => {
@@ -591,6 +615,19 @@ export function BrowserTranscriber(): React.JSX.Element {
                 <option value="detailed">Detailed (every measured event)</option>
               </select>
             </label>
+            {style === 'teacher' && neural ? (
+              <label>
+                Instrument
+                <select
+                  value={plucked ? 'plucked' : 'sustained'}
+                  onChange={(e) => setPlucked(e.target.value === 'plucked')}
+                  className="mt-1 block rounded-lg border border-line-primary bg-bg-primary px-2 py-1.5 text-sm text-ink-primary"
+                >
+                  <option value="plucked">Plucked strings (oud, kaban, guitar)</option>
+                  <option value="sustained">Voice, flute or bowed</option>
+                </select>
+              </label>
+            ) : null}
             <label>
               Tempo (BPM)
               <input
@@ -658,10 +695,12 @@ export function BrowserTranscriber(): React.JSX.Element {
             Numbers under notes: how far the note was sung or played from the written pitch, in
             cents (100 = one semitone). <span className="text-danger">Red notes</span> lie outside
             the measured scale; they are kept because ornaments are music, not errors. The simple
-            style follows the player’s beat, writes eighth notes and longer, joins a long note that
-            was plucked again and again into one, and uses the key without sharps or flats when the
-            scale has one (playback stays at the pitch you played). The detailed style keeps every
-            measured event on a sixteenth grid. Automatic transcription: check it by ear.
+            style hears a plucked instrument with a small neural network (Basic Pitch, run in this
+            browser; choose “Voice, flute or bowed” for a sung melody), follows the player’s beat,
+            writes eighth notes and longer, joins a long note that was plucked again and again into
+            one, and uses the key without sharps or flats when the scale has one (playback stays at
+            the pitch you played). The detailed style keeps every measured event on a sixteenth
+            grid. Automatic transcription: check it by ear.
           </p>
 
           <div className="mt-4 flex flex-wrap items-center gap-2">

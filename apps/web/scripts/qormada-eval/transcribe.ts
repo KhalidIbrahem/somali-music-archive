@@ -21,6 +21,7 @@ import { writeFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import { analysePitch, type PitchAnalysis } from '@/lib/daw/pitch';
 import { analyseMelody, type MelodyOptions } from '@/lib/qormada/melody';
+import { neuralNotes } from './neural-node';
 import { melodyNotes, type SheetStyle } from '@/lib/qormada/sheet';
 
 const RATE = 44100;
@@ -59,6 +60,7 @@ async function run(
   mode: string,
   opts: MelodyOptions,
   style: SheetStyle = 'detailed',
+  neural = false,
 ): Promise<EvalResult> {
   const samples = decode(path);
   const span = { startSec: 0, endSec: samples.length / RATE };
@@ -70,7 +72,7 @@ async function run(
       ...opts,
       adaptive: mode === 'melody',
     });
-    notes = melodyNotes(analysis, style);
+    notes = melodyNotes(analysis, style, neural ? await neuralNotes(path) : null);
   } else {
     analysis = await analysePitch([samples], RATE, span);
     notes = analysis.notes;
@@ -104,6 +106,7 @@ async function main(): Promise<void> {
   let mode = 'melody';
   let out = 'qormada-eval.json';
   let style: SheetStyle = 'detailed';
+  let neural = false;
   const opts: MelodyOptions = {};
   const files: string[] = [];
   for (let i = 0; i < args.length; i++) {
@@ -112,13 +115,14 @@ async function main(): Promise<void> {
     else if (a === '--out') out = args[++i] ?? out;
     else if (a === '--highpass') opts.highpassHz = Number(args[++i]);
     else if (a === '--fmin') opts.fminHz = Number(args[++i]);
+    else if (a === '--neural') neural = true;
     else if (a === '--style') style = args[++i] === 'teacher' ? 'teacher' : 'detailed';
     else files.push(a);
   }
   if (!['melody', 'highpassed', 'plain'].includes(mode)) throw new Error(`unknown mode ${mode}`);
   const results: EvalResult[] = [];
   for (const f of files) {
-    results.push(await run(f, mode, opts, style));
+    results.push(await run(f, mode, opts, style, neural));
     process.stderr.write(`${mode} ${results.length}/${files.length} ${basename(f)}\n`);
   }
   writeFileSync(out, JSON.stringify(results));

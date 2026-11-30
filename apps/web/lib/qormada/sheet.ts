@@ -16,6 +16,7 @@
 
 import type { PitchAnalysis } from '@/lib/daw/pitch';
 import { ENVELOPE_HOP_SEC, smoothOctaves } from './melody';
+import { melodyFromNeural, type NeuralNote } from './neural';
 import { keyFifths, spell, toMusicXml } from './musicxml';
 import { splitRepeatedNotes } from './onsets';
 import { quantize, type QuantizedScore, type TimedNote } from './quantize';
@@ -54,12 +55,23 @@ export interface SheetResult {
   /** Octaves the page is written above the sounding pitch (teacher style's treble clef). */
   writtenOctaves: number;
   score: QuantizedScore;
+  /** The player's beats in seconds (simple style), null on a fixed grid. */
+  beatTimes: number[] | null;
 }
 
 const FALLBACK_BPM = 90;
 
 /** Notes ready for notation: plucks split, from an analysis. */
-export function melodyNotes(analysis: PitchAnalysis, style: SheetStyle = 'teacher'): TimedNote[] {
+export function melodyNotes(
+  analysis: PitchAnalysis,
+  style: SheetStyle = 'teacher',
+  neural: readonly NeuralNote[] | null = null,
+): TimedNote[] {
+  // The simple style is written from the neural detector's notes when it ran and found a melody.
+  if (style === 'teacher' && neural) {
+    const line = melodyFromNeural(neural, analysis);
+    if (line.length >= 2) return line;
+  }
   const split = splitRepeatedNotes(analysis.notes, analysis.frames);
   // An octave move keeps the pitch class, so off-scale flags stay valid.
   return style === 'teacher' ? smoothOctaves(split).notes : split;
@@ -128,7 +140,7 @@ export function buildSheet(
     phaseSec,
     beatsPerBar: opts.beatsPerBar,
     fillGaps: opts.legato ? (teacher ? 4 : 3) : 0,
-    ...(teacher ? { snapUnits: 2, joinRepeats: 3, fewestTies: true } : {}),
+    ...(teacher ? { snapUnits: 2, joinRepeats: 3, fewestTies: true, spreadCollisions: true } : {}),
     ...(beatTimes ? { beatTimes } : {}),
   });
 
@@ -181,5 +193,6 @@ export function buildSheet(
     writtenShift,
     writtenOctaves,
     score,
+    beatTimes,
   };
 }
