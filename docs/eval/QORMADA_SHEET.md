@@ -221,3 +221,12 @@ the song starts on Sol (fifth course, ring finger).
   note has that name (`firstNote` in `SheetOptions`, `firstNoteShift`). With
   Sol the take reads G B♭ C E♭ F in two flats. Playback is unchanged. It relies
   on the first detected note being right.
+
+## Following the recording, 2026-11-30
+
+"Play the recording and follow the sheet" plays the person's own recording and
+lights the notehead being played (`playedSec` on each notated event in
+`quantize.ts`; the page matches it to Verovio's noteheads in order). The
+original, not a synthesiser, is what is heard, with the transcription shown
+against it. Checked in headless Chrome on the take at 1280 and 390 px: note 9
+of 202 lit at 2.9 s, note 121 at 41.4 s, stays lit on pause, 0 console errors.

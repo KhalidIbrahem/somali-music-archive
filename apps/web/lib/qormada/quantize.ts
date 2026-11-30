@@ -58,6 +58,12 @@ export interface NotatedEvent {
   measureRest: boolean;
   deviationCents: number;
   offScale: boolean;
+  /**
+   * Notes only: when this notehead was played, in seconds on the clock of the
+   * analysed notes. A tied continuation gets the note's start plus the written
+   * length before it. Lets a page follow the recording through the sheet.
+   */
+  playedSec?: number;
 }
 
 export interface QuantizedScore {
@@ -290,8 +296,11 @@ export function quantize(
       }
       at += room;
     }
+    let before = 0;
     pieces.forEach((piece, i) => {
       const n = span.note;
+      const playedSec = n ? n.start + (before * 60) / (bpm * unitsPerBeat) : undefined;
+      before += piece.units;
       measures[piece.bar]!.push({
         midi: n ? n.midi : null,
         units: piece.units,
@@ -300,6 +309,7 @@ export function quantize(
         measureRest: n === null && piece.units === barUnits,
         deviationCents: n ? n.deviationCents : 0,
         offScale: n ? n.offScale : false,
+        ...(playedSec !== undefined ? { playedSec } : {}),
       });
     });
   }

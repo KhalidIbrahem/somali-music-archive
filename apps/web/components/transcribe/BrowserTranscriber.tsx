@@ -44,6 +44,9 @@ const SAMPLES: ReadonlyArray<{
   },
 ];
 
+/** The notehead being played while the recording is followed (blue: clear on paper and unlike the red of off-scale notes). */
+const FOLLOW_COLOR = '#1D4ED8';
+
 /** What a player calls the first note; the index is the pitch class. */
 const FIRST_NOTE_NAMES = [
   'Do (C)',
@@ -132,6 +135,10 @@ export function BrowserTranscriber(): React.JSX.Element {
 
   const inputRef = useRef<HTMLInputElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
+  const pagesRef = useRef<HTMLDivElement>(null);
+  // Where in the file the analysed part began: note times are counted from there.
+  const [analysedFrom, setAnalysedFrom] = useState(0);
+  const [following, setFollowing] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const urlRef = useRef<string | null>(null);
@@ -275,6 +282,7 @@ export function BrowserTranscriber(): React.JSX.Element {
       const melody = melodyNotes(result, style, plucked ? heard : null);
       setNeural(heard);
       setAnalysis(result);
+      setAnalysedFrom(startSec);
       setBpmText('');
       setPhase(
         melody.length < 2
@@ -327,6 +335,77 @@ export function BrowserTranscriber(): React.JSX.Element {
     style,
     firstNote,
   ]);
+
+  // When each notehead on the sheet was played, in file time, in the order they are drawn.
+  const noteTimes = useMemo(
+    () =>
+      sheet
+        ? sheet.score.measures
+            .flat()
+            .filter((e) => e.midi !== null)
+            .map((e) => (e.playedSec ?? 0) + analysedFrom)
+        : [],
+    [sheet, analysedFrom],
+  );
+
+  // Follow the recording through the sheet: the notehead being played is lit while it plays.
+  useEffect(() => {
+    const audio = audioRef.current;
+    const box = pagesRef.current;
+    if (!engraved || !audio || !box) return;
+    const heads = [...box.querySelectorAll<SVGGElement>('g.note')];
+    if (heads.length === 0 || heads.length !== noteTimes.length) return;
+    let lit = -1;
+    let frame = 0;
+    const light = (next: number): void => {
+      if (next === lit) return;
+      if (lit >= 0) {
+        heads[lit]!.style.fill = '';
+        heads[lit]!.style.color = '';
+      }
+      lit = next;
+      if (lit < 0) return;
+      const head = heads[lit]!;
+      head.style.fill = FOLLOW_COLOR;
+      head.style.color = FOLLOW_COLOR;
+      const r = head.getBoundingClientRect();
+      if (r.top < 80 || r.bottom > window.innerHeight - 80) {
+        head.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      }
+    };
+    const tick = (): void => {
+      if (!audio.paused) {
+        const t = audio.currentTime;
+        let i = lit >= 0 && noteTimes[lit]! <= t ? lit : -1;
+        while (i + 1 < noteTimes.length && noteTimes[i + 1]! <= t) i++;
+        light(i);
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    const onPlay = (): void => setFollowing(true);
+    const onStop = (): void => setFollowing(false);
+    audio.addEventListener('play', onPlay);
+    audio.addEventListener('pause', onStop);
+    audio.addEventListener('ended', onStop);
+    setFollowing(!audio.paused);
+    frame = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(frame);
+      audio.removeEventListener('play', onPlay);
+      audio.removeEventListener('pause', onStop);
+      audio.removeEventListener('ended', onStop);
+      light(-1);
+    };
+  }, [engraved, noteTimes]);
+
+  const toggleRecording = (): void => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    if (audio.paused) {
+      if (audio.ended || audio.currentTime < analysedFrom) audio.currentTime = analysedFrom;
+      void audio.play().catch(() => undefined);
+    } else audio.pause();
+  };
 
   useEffect(() => {
     if (!sheet) return;
@@ -814,7 +893,20 @@ export function BrowserTranscriber(): React.JSX.Element {
                   />
                 </div>
               ) : null}
-              <div className="mt-4 flex flex-col gap-4">
+              <div className="mt-3">
+                <button
+                  type="button"
+                  onClick={toggleRecording}
+                  aria-pressed={following}
+                  className="min-h-11 rounded-lg border border-line-primary px-4 py-2 font-body text-sm text-ink-primary hover:border-amber focus-visible:ring-2 focus-visible:ring-amber focus-visible:outline-none"
+                >
+                  {following ? 'Pause the recording' : 'Play the recording and follow the sheet'}
+                </button>
+                <p className="mt-1 font-body text-xs text-ink-tertiary">
+                  Your own recording plays, and the note being played lights up on the sheet.
+                </p>
+              </div>
+              <div ref={pagesRef} className="mt-4 flex flex-col gap-4">
                 {engraved.pages.map((svg, i) => (
                   <div
                     key={i}
