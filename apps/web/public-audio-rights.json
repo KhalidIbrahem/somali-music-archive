@@ -3312,6 +3312,12 @@
     "apps/web/public/demos/dsp/rest_clean.mp3": {
       "kind": "synthesised",
       "note": "portfolio_dsp_demo.py --synthetic: plucked-string, sung-vowel and tape-noise signals made in numpy"
+    },
+    "apps/web/public/recordings/khalid-oud-beerdilaacshe.mp3": {
+      "kind": "own_recording",
+      "performer": "Khalid Ibrahim",
+      "consent": "The performer is the project's author; he asked for this take to be published on 2026-11-30 (his own instruction, no third party plays on it).",
+      "note": "Solo oud, the Beerdilaacshe melody, test take of 2026-11-26, the whole take, re-encoded to MP3 only."
     }
   }
 }

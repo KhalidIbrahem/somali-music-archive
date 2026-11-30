@@ -27,12 +27,20 @@ const MAX_BYTES = 60 * 1024 * 1024;
 const MAX_SPAN_SEC = 600;
 const SOUND_FONT = 'https://storage.googleapis.com/magentadata/js/soundfonts/sgm_plus';
 const ACCEPT = 'audio/*,.mp3,.wav,.m4a,.aac,.ogg,.oga,.flac,.webm,.opus';
-/** Published model-output clips a visitor can transcribe in one click (releasable, rights-gated). */
+/**
+ * Clips a visitor can transcribe in one click (rights-gated): the author's own oud take
+ * first, then published model output.
+ */
 const SAMPLES: ReadonlyArray<{
   readonly label: string;
   readonly name: string;
   readonly url: string;
 }> = [
+  {
+    label: 'Khalid’s oud: Beerdilaacshe',
+    name: 'Beerdilaacshe, oud, Khalid Ibrahim',
+    url: '/recordings/khalid-oud-beerdilaacshe.mp3',
+  },
   {
     label: 'Oud sample 1',
     name: 'Generated oud, sample 1',
@@ -589,7 +597,12 @@ export function BrowserTranscriber(): React.JSX.Element {
         ))}
       </div>
       <p className="mt-1 font-body text-xs text-ink-tertiary">
-        The samples are AI model output from this project, 15 seconds each, not recordings.
+        The first is a real recording: Khalid Ibrahim playing the Beerdilaacshe melody on the oud
+        (75 seconds; compare the result with the{' '}
+        <a href="/scores/beerdilaacshe" className="underline hover:text-ink-primary">
+          hand-written score
+        </a>
+        ). The other two are AI model output from this project, 15 seconds each, not recordings.
       </p>
 
       <p className="mt-2 font-body text-xs text-ink-tertiary">
