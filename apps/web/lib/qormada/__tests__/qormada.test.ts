@@ -600,3 +600,99 @@ describe('neural melody line', () => {
     expect(crossings).toBeLessThanOrEqual(111);
   });
 });
+
+describe('playback that keeps repeated plucks', () => {
+  const score = {
+    unitsPerBeat: 4,
+    beatsPerBar: 4,
+    dropped: 0,
+    measures: [
+      [
+        // One written half note (tied 4 + 4), played from 1.0 s to 2.0 s, then a quarter.
+        {
+          midi: 67,
+          units: 4,
+          tieStart: true,
+          tieStop: false,
+          measureRest: false,
+          deviationCents: 0,
+          offScale: false,
+          playedSec: 1,
+          endSec: 2,
+        },
+        {
+          midi: 67,
+          units: 4,
+          tieStart: false,
+          tieStop: true,
+          measureRest: false,
+          deviationCents: 0,
+          offScale: false,
+          playedSec: 1.5,
+          endSec: 2,
+        },
+        {
+          midi: 70,
+          units: 4,
+          tieStart: false,
+          tieStop: false,
+          measureRest: false,
+          deviationCents: 0,
+          offScale: false,
+          playedSec: 2,
+          endSec: 2.5,
+        },
+        {
+          midi: null,
+          units: 4,
+          tieStart: false,
+          tieStop: false,
+          measureRest: false,
+          deviationCents: 0,
+          offScale: false,
+        },
+      ],
+    ],
+  };
+
+  it('strikes a written note again at each pluck inside it, and only for its own name', async () => {
+    const { strokes } = await import('../playback');
+    const plucks = [
+      { t: 1.02, midi: 43 }, // the note's own attack: not a re-pluck
+      { t: 1.25, midi: 43 }, // same name, lower octave (sounding shift −24)
+      { t: 1.5, midi: null }, // seen in the level only
+      { t: 1.7, midi: 50 }, // another note: ignored
+      { t: 2.2, midi: null },
+    ];
+    const out = strokes(score, plucks, 120, -24);
+    const r = (x: number): number => Math.round(x * 100) / 100;
+    expect(out.map((s) => [r(s.start), r(s.units), s.midi])).toEqual([
+      [0, 2, 67],
+      [2, 2, 67],
+      [4, 4, 67],
+      [8, 1.6, 70],
+      [9.6, 2.4, 70],
+    ]);
+    expect(strokes(score, [], 120).map((s) => s.units)).toEqual([8, 4]);
+  });
+
+  it('finds strokes in the level and writes a playable MIDI file', async () => {
+    const { levelPlucks, strokesToMidi } = await import('../playback');
+    const frames = Array.from({ length: 100 }, (_, i) => ({
+      t: i * 0.01,
+      hz: 200,
+      clarity: 0.9,
+      db: -20 - (i % 50) * 0.5,
+    }));
+    expect(levelPlucks(frames, 5).map((p) => p.t)).toEqual([0.5]);
+    const bytes = strokesToMidi([{ start: 0, units: 4, midi: 67 }], {
+      bpm: 120,
+      unitsPerBeat: 4,
+      soundingShift: -24,
+    });
+    expect(String.fromCharCode(...bytes.slice(0, 4))).toBe('MThd');
+    expect([...bytes]).toContain(0x90);
+    expect(bytes[bytes.indexOf(0x90) + 1]).toBe(43);
+    expect([...bytes.slice(-3)]).toEqual([0xff, 0x2f, 0x00]);
+  });
+});

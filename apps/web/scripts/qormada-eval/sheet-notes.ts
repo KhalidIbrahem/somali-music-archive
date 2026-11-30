@@ -13,6 +13,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { analyseMelody, type MelodyAnalysis, type MelodyOptions } from '@/lib/qormada/melody';
 import type { NeuralNote } from '@/lib/qormada/neural';
 import { neuralNotes } from './neural-node';
+import { playbackMidi, recordingPlucks, strokes } from '@/lib/qormada/playback';
 import { buildSheet, melodyNotes, type SheetStyle } from '@/lib/qormada/sheet';
 
 const RATE = 44100;
@@ -83,9 +84,19 @@ async function main(): Promise<void> {
     style,
     firstNote,
   });
+  // Simple style playback: the sheet's notes struck again at the recording's plucks.
+  const plucks = recordingPlucks(analysis.frames, neural);
+  const played = strokes(
+    sheet.score,
+    plucks,
+    sheet.bpm,
+    -(sheet.writtenShift + 12 * sheet.writtenOctaves),
+  );
+  writeFileSync(out.replace(/\.json$/, '') + '.playback.mid', playbackMidi(sheet, plucks));
   writeFileSync(
     out,
     JSON.stringify({
+      strokes: played.length,
       style,
       bpm: sheet.bpm,
       unitsPerBeat: sheet.score.unitsPerBeat,

@@ -230,3 +230,17 @@ lights the notehead being played (`playedSec` on each notated event in
 original, not a synthesiser, is what is heard, with the transcription shown
 against it. Checked in headless Chrome on the take at 1280 and 390 px: note 9
 of 202 lit at 2.9 s, note 121 at 41.4 s, stays lit on pause, 0 console errors.
+
+## Playback keeps the repeated plucks, 2026-11-30
+
+Khalid asked for it: the simple sheet still writes a re-plucked note once, but
+"Listen to the sheet music" now strikes that note again wherever the recording
+does (`lib/qormada/playback.ts`). Strokes come from two places: Basic Pitch's
+own note starts (counted only for a written note of the same name) and rises
+in level of 5 dB or more over the previous 50 ms. Against librosa's onset
+detector on the take, 0.94 of level rises at 4 dB and 0.99 at 6 dB are attacks;
+the page's three-band onset envelope was tried first and rejected (0.5). The
+take: 166 written notes, 204 strokes. The player's file is written by the page
+(one track, nylon-string guitar, sounding pitch); "Download MIDI" is still the
+sheet as written. Checked on the real page: plays, guitar samples load, 0
+console errors.

@@ -18,6 +18,7 @@ import {
   toNeuralRate,
   type NeuralNote,
 } from '@/lib/qormada/neural';
+import { playbackMidi, recordingPlucks } from '@/lib/qormada/playback';
 import type { TimedNote } from '@/lib/qormada/quantize';
 import { buildSheet, melodyNotes, type SheetStyle } from '@/lib/qormada/sheet';
 import { getToolkit } from '@/lib/verovio';
@@ -335,6 +336,16 @@ export function BrowserTranscriber(): React.JSX.Element {
     style,
     firstNote,
   ]);
+
+  // Simple style: playback strikes a note again wherever the recording does, so a note the
+  // sheet writes once still sounds as it was played.
+  const playbackUrl = useMemo(() => {
+    if (!sheet || !analysis || style !== 'teacher') return null;
+    const bytes = playbackMidi(sheet, recordingPlucks(analysis.frames, plucked ? neural : null));
+    let binary = '';
+    for (const b of bytes) binary += String.fromCharCode(b);
+    return `data:audio/midi;base64,${btoa(binary)}`;
+  }, [sheet, analysis, style, plucked, neural]);
 
   // When each notehead on the sheet was played, in file time, in the order they are drawn.
   const noteTimes = useMemo(
@@ -884,10 +895,12 @@ export function BrowserTranscriber(): React.JSX.Element {
               {playerReady ? (
                 <div className="mt-3">
                   <p className="mb-1 font-body text-xs text-ink-tertiary">
-                    Listen to the sheet music
+                    {playbackUrl
+                      ? 'Listen to the sheet music (repeated plucks are kept, as you played them)'
+                      : 'Listen to the sheet music'}
                   </p>
                   <midi-player
-                    src={engraved.midiDataUrl}
+                    src={playbackUrl ?? engraved.midiDataUrl}
                     sound-font={SOUND_FONT}
                     className="block w-full"
                   />

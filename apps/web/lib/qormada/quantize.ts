@@ -64,6 +64,8 @@ export interface NotatedEvent {
    * length before it. Lets a page follow the recording through the sheet.
    */
   playedSec?: number;
+  /** Notes only: when the note that this notehead belongs to stopped sounding (same clock). */
+  endSec?: number;
 }
 
 export interface QuantizedScore {
@@ -309,7 +311,7 @@ export function quantize(
         measureRest: n === null && piece.units === barUnits,
         deviationCents: n ? n.deviationCents : 0,
         offScale: n ? n.offScale : false,
-        ...(playedSec !== undefined ? { playedSec } : {}),
+        ...(playedSec !== undefined && n ? { playedSec, endSec: n.end } : {}),
       });
     });
   }
