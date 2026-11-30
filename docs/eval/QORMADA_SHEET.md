@@ -173,7 +173,29 @@ simple style: 0.685 [0.655, 0.714] with the YIN notes, 0.519 [0.486, 0.552]
 with Basic Pitch. Two measures tried for telling a plucked recording from a
 sung one (level decay inside notes; share of notes with a sharp attack) did not
 separate the take from the singing set, so the page asks: **Instrument**,
-"Plucked strings" (default, Basic Pitch) or "Voice, flute or bowed" (YIN). The
+"One plucked instrument alone" (default, Basic Pitch) or "Voice, band, flute or bowed" (YIN). The
 benchmark figures in `QORMADA_EVAL.md` are for the second setting.
+
+**It is also worse with accompaniment, and on the synthesised test set.**
+Synthetic Somali-style set (120 files, Karplus-Strong plucks and sung-style
+tones), note F, simple style, measured 2026-11-30
+(`data/eval_qormada/synth_v4.json`):
+
+| files                    | YIN notes | Basic Pitch |
+| ------------------------ | --------- | ----------- |
+| all 120                  | 0.819     | 0.548       |
+| melody alone (24)        | 0.996     | 0.822       |
+| with noise (24)          | 0.994     | 0.877       |
+| with bass (24)           | 0.767     | 0.396       |
+| with bass and drums (24) | 0.689     | 0.324       |
+| full mix (24)            | 0.649     | 0.320       |
+
+Basic Pitch hears every instrument, and the one-note-per-pluck step then often
+keeps the bass. So the only evidence for the neural detector is one real solo
+oud take (more score notes found, and Khalid's ear); every benchmark the
+project has favours the YIN notes. The menu therefore reads "One plucked
+instrument alone" against "Voice, band, flute or bowed". Whether the default
+should stay on the neural detector needs more real solo recordings with
+written sheets.
 
 Reproduce: `npx tsx scripts/qormada-eval/sheet-notes.ts --style teacher --neural <cache.json> --out sheet.json take.wav`.

@@ -623,8 +623,8 @@ export function BrowserTranscriber(): React.JSX.Element {
                   onChange={(e) => setPlucked(e.target.value === 'plucked')}
                   className="mt-1 block rounded-lg border border-line-primary bg-bg-primary px-2 py-1.5 text-sm text-ink-primary"
                 >
-                  <option value="plucked">Plucked strings (oud, kaban, guitar)</option>
-                  <option value="sustained">Voice, flute or bowed</option>
+                  <option value="plucked">One plucked instrument alone (oud, kaban, guitar)</option>
+                  <option value="sustained">Voice, band, flute or bowed</option>
                 </select>
               </label>
             ) : null}
@@ -695,12 +695,13 @@ export function BrowserTranscriber(): React.JSX.Element {
             Numbers under notes: how far the note was sung or played from the written pitch, in
             cents (100 = one semitone). <span className="text-danger">Red notes</span> lie outside
             the measured scale; they are kept because ornaments are music, not errors. The simple
-            style hears a plucked instrument with a small neural network (Basic Pitch, run in this
-            browser; choose “Voice, flute or bowed” for a sung melody), follows the player’s beat,
-            writes eighth notes and longer, joins a long note that was plucked again and again into
-            one, and uses the key without sharps or flats when the scale has one (playback stays at
-            the pitch you played). The detailed style keeps every measured event on a sixteenth
-            grid. Automatic transcription: check it by ear.
+            style hears one plucked instrument playing alone with a small neural network (Basic
+            Pitch, run in this browser; choose “Voice, band, flute or bowed” for singing or for a
+            recording with accompaniment), follows the player’s beat, writes eighth notes and
+            longer, joins a long note that was plucked again and again into one, and uses the key
+            without sharps or flats when the scale has one (playback stays at the pitch you played).
+            The detailed style keeps every measured event on a sixteenth grid. Automatic
+            transcription: check it by ear.
           </p>
 
           <div className="mt-4 flex flex-wrap items-center gap-2">
