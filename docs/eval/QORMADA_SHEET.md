@@ -244,3 +244,17 @@ take: 166 written notes, 204 strokes. The player's file is written by the page
 (one track, nylon-string guitar, sounding pitch); "Download MIDI" is still the
 sheet as written. Checked on the real page: plays, guitar samples load, 0
 console errors.
+
+## 2026-12-02: the published take was replaced
+
+Khalid supplied a new take of the same melody (78 s) and asked for it to replace
+the one on `/transcribe`. The numbers above describe the take of 2026-11-26. Both
+takes, same code, against the engraved score with the alignment scorer:
+
+| take | tempo found | page notes | found in order | wrong | missing | extra |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-26 (published until now) | 118 | 166 | 111 | 7 | 8 | 48 |
+| 2026-12-02 (published now) | 122 | 166 | 113 | 6 | 7 | 47 |
+
+"Found in order" is the measure shown earlier to be near chance when used
+alone; it is given here only to show the two takes behave alike.

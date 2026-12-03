@@ -601,7 +601,7 @@ export function BrowserTranscriber(): React.JSX.Element {
       </div>
       <p className="mt-1 font-body text-xs text-ink-tertiary">
         The first is a real recording: Khalid Ibrahim playing the Beerdilaacshe melody on the oud
-        (75 seconds; compare the result with the{' '}
+        (78 seconds; compare the result with the{' '}
         <a href="/scores/beerdilaacshe" className="underline hover:text-ink-primary">
           hand-written score
         </a>
