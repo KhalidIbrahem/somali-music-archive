@@ -16,24 +16,37 @@ import { GenerateExamples } from '@/components/generate/GenerateExamples';
 import { GenerationStudio } from '@/components/generate/GenerationStudio';
 import { ServedGenerationStudio } from '@/components/generate/ServedGenerationStudio';
 import { flags } from '@/lib/flags';
+import { buildBreadcrumbJsonLd, buildPageMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = {
-  alternates: { canonical: '/generate' },
-  title: { absolute: 'Somali Music AI Generator — Create Qaraami & Somali Songs | QaraamiGenAI' },
+export const metadata: Metadata = buildPageMetadata({
+  path: '/generate',
+  title: 'Somali Music AI Generator — Create Qaraami & Somali Songs | QaraamiGenAI',
+  absoluteTitle: true,
   description:
-    'Generate authentic Somali music and Qaraami melodies with AI. Fine-tuned neural audio models rooted in traditional Somali pentatonic scales and Kaban acoustics.',
+    'Generate authentic Somali music and Qaraami melodies with AI (Hees Soomaali AI). Fine-tuned neural audio models rooted in traditional Somali pentatonic scales and Kaban acoustics.',
   keywords: [
     'somali music ai',
     'Somali AI music generator',
     'generate somali music',
     'Somali music AI generator',
     'qaraami ai',
+    'Hees Soomaali AI',
+    'Muusig Soomaali AI',
   ],
-};
+});
+
+const BREADCRUMB_LD = buildBreadcrumbJsonLd([
+  { name: 'QaraamiGenAI', path: '/' },
+  { name: 'Generate (Abuur)', path: '/generate' },
+]);
 
 export default function GeneratePage(): React.JSX.Element {
   return (
     <div className="flex min-h-screen flex-col bg-bg-primary text-ink-primary">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(BREADCRUMB_LD) }}
+      />
       <SiteHeader active="Generate" />
       {flags.aiServiceMode === 'off' ? (
         <GenerateExamples />

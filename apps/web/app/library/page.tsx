@@ -10,17 +10,35 @@ import { SiteFooter } from '@/components/SiteFooter';
 import { LibraryShelf } from '@/components/library/LibraryShelf';
 import { PublicLibraryShelf } from '@/components/library/PublicLibraryShelf';
 import { flags } from '@/lib/flags';
+import { buildBreadcrumbJsonLd, buildPageMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = {
-  alternates: { canonical: '/library' },
-  title: { absolute: 'Somali Music Library: Scores and Songbooks — QaraamiGenAI' },
+export const metadata: Metadata = buildPageMetadata({
+  path: '/library',
+  title: 'Somali Music Library: Scores and Songbooks — QaraamiGenAI',
+  absoluteTitle: true,
   description:
-    'Resources for reading and playing Somali music: the Beerdilaacshe engraving with its PDF, MIDI and LilyPond source, the pipeline’s automatic transcriptions, and the shelf where books will go.',
-};
+    'Resources for reading and playing Somali music (Maktabadda Muusiga): the Beerdilaacshe sheet music PDF, MIDI, LilyPond source, and automatic Qaraami transcriptions.',
+  keywords: [
+    'Somali music library',
+    'Somali sheet music PDF',
+    'Somali songbook',
+    'Beerdilaacshe sheet music',
+    'Maktabadda muusiga Soomaaliga',
+  ],
+});
+
+const BREADCRUMB_LD = buildBreadcrumbJsonLd([
+  { name: 'QaraamiGenAI', path: '/' },
+  { name: 'Library (Maktabadda)', path: '/library' },
+]);
 
 export default function LibraryPage(): React.JSX.Element {
   return (
     <div className="flex min-h-screen flex-col bg-bg-primary text-ink-primary">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(BREADCRUMB_LD) }}
+      />
       <SiteHeader active="Library" />
       {flags.requireAuth ? <LibraryShelf /> : <PublicLibraryShelf />}
       <SiteFooter />

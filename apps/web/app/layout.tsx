@@ -6,11 +6,19 @@
 
 import type { Metadata } from 'next';
 import localFont from 'next/font/local';
+import Script from 'next/script';
 import { ThemeProvider } from '@/components/theme/ThemeProvider';
 import { InAppBrowserBanner } from '@/components/InAppBrowserBanner';
 import { SilentModeAudio } from '@/components/SilentModeAudio';
 import { PlayerProvider } from '@/components/player/PlayerProvider';
 import { PlayerBar } from '@/components/player/PlayerBar';
+import {
+  DEFAULT_OG_IMAGE,
+  SITE_NAME,
+  SITE_URL,
+  TWITTER_HANDLE,
+  parseGaMeasurementId,
+} from '@/lib/seo';
 import { THEME_BOOTSTRAP_SCRIPT } from '@/lib/theme';
 import './globals.css';
 
@@ -41,18 +49,21 @@ const plexMono = localFont({
   display: 'swap',
 });
 
-const SITE_URL = 'https://qaraamigen.com';
 const SITE_DESCRIPTION =
   'The world’s first Somali Music AI platform. Generate authentic Somali Qaraami songs, transcribe historical cassette recordings into sheet music, and compose with Kaban and Durbaan online.';
+
+const GOOGLE_VERIFICATION = process.env['NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION']?.trim();
+const BING_VERIFICATION = process.env['NEXT_PUBLIC_BING_SITE_VERIFICATION']?.trim();
+const GA_MEASUREMENT_ID = parseGaMeasurementId(process.env['NEXT_PUBLIC_GA_MEASUREMENT_ID']);
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: 'Somali Music AI — QaraamiGenAI | The First Somali Music AI Platform',
-    template: '%s | Somali Music AI — QaraamiGenAI',
+    default: `${SITE_NAME} | The First Somali Music AI Platform`,
+    template: `%s | ${SITE_NAME}`,
   },
   description: SITE_DESCRIPTION,
-  applicationName: 'Somali Music AI — QaraamiGenAI',
+  applicationName: SITE_NAME,
   keywords: [
     'somali music ai',
     'Somali Music AI',
@@ -64,14 +75,23 @@ export const metadata: Metadata = {
     'qaraami',
     'Somali qaraami',
     'Somali oud',
+    'Somali oud sheet music',
     'kaban',
     'heello',
     'Radio Hargeisa',
+    'Raadiyo Hargeysa',
+    'Abdillahi Qarshe',
+    'Cabdullaahi Qarshe',
+    'Beerdilaacshe',
+    'Somali pentatonic scale',
     'Somali music archive',
     'Somali sheet music',
     'Somali music transcription',
+    'Muusig Soomaali',
     'Muusig Soomaali AI',
     'Hees Soomaali AI',
+    'Heeso Soomaali',
+    'Nootada muusiga Soomaaliga',
     'Khalid Ibrahim',
   ],
   authors: [{ name: 'Khalid Ibrahim', url: SITE_URL }],
@@ -79,25 +99,18 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     url: SITE_URL,
-    siteName: 'Somali Music AI — QaraamiGenAI',
-    title: 'Somali Music AI — QaraamiGenAI | The First Somali Music AI Platform',
+    siteName: SITE_NAME,
+    title: `${SITE_NAME} | The First Somali Music AI Platform`,
     description: SITE_DESCRIPTION,
     locale: 'en_US',
-    images: [
-      {
-        url: '/opengraph-image',
-        width: 1200,
-        height: 630,
-        alt: 'Somali Music AI — QaraamiGenAI Platform',
-      },
-    ],
+    images: [DEFAULT_OG_IMAGE],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Somali Music AI — QaraamiGenAI | The First Somali Music AI Platform',
+    title: `${SITE_NAME} | The First Somali Music AI Platform`,
     description: SITE_DESCRIPTION,
-    images: ['/opengraph-image'],
-    creator: '@khalid_ibrahm',
+    images: [DEFAULT_OG_IMAGE.url],
+    creator: TWITTER_HANDLE,
   },
   robots: {
     index: true,
@@ -107,13 +120,17 @@ export const metadata: Metadata = {
   alternates: {
     canonical: SITE_URL,
   },
-  // Set NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION in Vercel to the token Search Console gives you.
-  ...(process.env['NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION']
-    ? { verification: { google: process.env['NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION'] } }
+  ...(GOOGLE_VERIFICATION || BING_VERIFICATION
+    ? {
+        verification: {
+          ...(GOOGLE_VERIFICATION ? { google: GOOGLE_VERIFICATION } : {}),
+          ...(BING_VERIFICATION ? { other: { 'msvalidate.01': BING_VERIFICATION } } : {}),
+        },
+      }
     : {}),
 };
 
-/** schema.org data Google reads for the site name, owner, software app, and search box. */
+/** schema.org data Google reads for the site name, owner, software app, and open datasets. */
 const STRUCTURED_DATA = {
   '@context': 'https://schema.org',
   '@graph': [
@@ -121,29 +138,28 @@ const STRUCTURED_DATA = {
       '@type': 'WebSite',
       '@id': `${SITE_URL}/#website`,
       url: SITE_URL,
-      name: 'Somali Music AI — QaraamiGenAI',
-      alternateName: ['Somali Music AI', 'QaraamiGenAI', 'QaraamiGen', 'Somali AI Music Generator'],
+      name: SITE_NAME,
+      alternateName: [
+        'Somali Music AI',
+        'QaraamiGenAI',
+        'QaraamiGen',
+        'Somali AI Music Generator',
+        'Muusig Soomaali AI',
+      ],
       description: SITE_DESCRIPTION,
-      inLanguage: 'en',
+      inLanguage: ['en', 'so'],
       publisher: { '@id': `${SITE_URL}/#person` },
-      potentialAction: {
-        '@type': 'SearchAction',
-        target: {
-          '@type': 'EntryPoint',
-          urlTemplate: `${SITE_URL}/listen?q={search_term_string}`,
-        },
-        'query-input': 'required name=search_term_string',
-      },
     },
     {
       '@type': 'SoftwareApplication',
       '@id': `${SITE_URL}/#software`,
-      name: 'Somali Music AI — QaraamiGenAI',
+      name: SITE_NAME,
       alternateName: ['Somali Music AI', 'QaraamiGenAI', 'Somali AI Music Generator'],
       url: SITE_URL,
       applicationCategory: 'MultimediaApplication',
       applicationSubCategory: 'Music & Audio AI',
       operatingSystem: 'All modern web browsers',
+      inLanguage: ['en', 'so'],
       description:
         'The definitive Somali Music AI platform for generating, transcribing, and composing authentic Somali music, Qaraami, and Kaban (oud) audio.',
       offers: {
@@ -158,12 +174,37 @@ const STRUCTURED_DATA = {
       '@id': `${SITE_URL}/#person`,
       name: 'Khalid Ibrahim',
       jobTitle: 'AI engineer & Founder',
+      url: SITE_URL,
       address: { '@type': 'PostalAddress', addressLocality: 'Minneapolis', addressRegion: 'MN' },
       sameAs: [
         'https://github.com/KhalidIbrahem',
         'https://linkedin.com/in/khalidibrahimabdi1',
         'https://x.com/khalid_ibrahm',
+        'https://huggingface.co/khalidibra',
+        'https://huggingface.co/spaces/khalidibra/qaraamigen',
       ],
+    },
+    {
+      '@type': 'Dataset',
+      '@id': `${SITE_URL}/#dataset-reference`,
+      name: 'QaraamiGen Somali Music Reference Dataset',
+      description:
+        'Open computational ethnomusicology reference dataset for Somali Qaraami music: model-generated audio clips, synthetic pentatonic recordings with ground-truth notes, and a Somali music glossary.',
+      url: 'https://huggingface.co/datasets/khalidibra/qaraamigen-somali-music-reference',
+      creator: { '@id': `${SITE_URL}/#person` },
+      keywords: ['Somali music', 'Qaraami', 'pentatonic scale', 'Kaban', 'oud', 'MIR'],
+      isAccessibleForFree: true,
+    },
+    {
+      '@type': 'Dataset',
+      '@id': `${SITE_URL}/#dataset-tokens`,
+      name: 'QaraamiGen Synthetic Melody Tokens Dataset',
+      description:
+        '10,000 synthetic pentatonic melodies rendered with EnCodec audio tokens and aligned note labels for Somali music modeling and MIR research.',
+      url: 'https://huggingface.co/datasets/khalidibra/qaraamigen-synthetic-melody-tokens',
+      creator: { '@id': `${SITE_URL}/#person` },
+      keywords: ['EnCodec tokens', 'synthetic melodies', 'pentatonic', 'Somali music AI', 'MIR'],
+      isAccessibleForFree: true,
     },
   ],
 };
@@ -188,6 +229,17 @@ export default function RootLayout({ children }: { children: React.ReactNode }):
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA) }}
         />
+        {GA_MEASUREMENT_ID ? (
+          <>
+            <Script
+              src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`}
+              strategy="afterInteractive"
+            />
+            <Script id="ga4-init" strategy="afterInteractive">
+              {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${GA_MEASUREMENT_ID}');`}
+            </Script>
+          </>
+        ) : null}
         <ThemeProvider>
           <PlayerProvider>
             <InAppBrowserBanner />

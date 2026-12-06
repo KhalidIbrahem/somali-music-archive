@@ -37,6 +37,16 @@ const FAQS: readonly FaqItem[] = [
       'Yes. QaraamiGenAI provides public access to AI-generated Qaraami recordings in the Listening Room, transcription examples, educational resources, and browser-based music creation tools for researchers, students, and musicians worldwide.',
   },
   {
+    question: 'Where can I find Somali Qaraami sheet music like Beerdilaacshe by Abdillahi Qarshe?',
+    answer:
+      'QaraamiGenAI publishes engraved Somali sheet music—including “Beerdilaacshe” composed by Cabdullaahi Qarshe (Abdillahi Qarshe) in the 1950s—with interactive Kaban (oud) and Durbaan browser playback plus free PDF, MIDI, and LilyPond downloads in the Scores section.',
+  },
+  {
+    question: 'Waa maxay QaraamiGenAI (Muusig Soomaali AI)?',
+    answer:
+      'QaraamiGenAI waa madashii ugu horreysay ee caqli-macmal (AI) ah oo si gaar ah loogu dhisay muusiga Soomaaliga, gaar ahaan Qaraamiga, Kabanka, iyo durbaanka. Waxaad ku dhageysan kartaa heeso Qaraami ah, codadka duugga ah u beddeli kartaa nootada muusiga (sheet music), kuna tijaabin kartaa istuudiyaha Kabanka ee bogga dhexdiisa.',
+  },
+  {
     question: 'Who created Somali Music AI (QaraamiGenAI)?',
     answer:
       'QaraamiGenAI was created by Khalid Ibrahim, an AI engineer and musician based in Minneapolis, MN. Combining modern artificial intelligence with traditional music training, Khalid created the platform to ensure Somali musical heritage is documented, understood, and revitalized for future generations.',

@@ -11,26 +11,38 @@ import { SiteFooter } from '@/components/SiteFooter';
 import { TranscribeExamples } from '@/components/transcribe/TranscribeExamples';
 import { TranscribeStudio } from '@/components/transcribe/TranscribeStudio';
 import { flags } from '@/lib/flags';
+import { buildBreadcrumbJsonLd, buildPageMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = {
-  alternates: { canonical: '/transcribe' },
-  title: {
-    absolute: 'Somali Music AI Transcription — Convert Somali Audio to Sheet Music | QaraamiGenAI',
-  },
+export const metadata: Metadata = buildPageMetadata({
+  path: '/transcribe',
+  title: 'Somali Music AI Transcription — Convert Somali Audio to Sheet Music | QaraamiGenAI',
+  absoluteTitle: true,
   description:
-    'AI-powered Somali music transcription: upload recordings and get sheet music respecting Somali pentatonic modes, exported to PDF, MIDI, and MusicXML.',
+    'Free browser-based Somali music transcription (Qormada): upload or record Somali oud (Kaban) and vocals to generate pentatonic sheet music, PDF, MIDI, and MusicXML.',
   keywords: [
     'somali music ai',
     'Somali music transcription',
     'Somali sheet music',
     'Somali music notes',
+    'Somali oud sheet music',
     'transcribe Somali music',
+    'Nootada muusiga Soomaaliga',
+    'Qormada',
   ],
-};
+});
+
+const BREADCRUMB_LD = buildBreadcrumbJsonLd([
+  { name: 'QaraamiGenAI', path: '/' },
+  { name: 'Transcribe (Qormada)', path: '/transcribe' },
+]);
 
 export default function TranscribePage(): React.JSX.Element {
   return (
     <div className="flex min-h-screen flex-col bg-bg-primary text-ink-primary">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(BREADCRUMB_LD) }}
+      />
       <SiteHeader active="Transcribe" />
       {flags.aiServiceMode === 'off' ? <TranscribeExamples /> : <TranscribeStudio />}
       <SiteFooter />

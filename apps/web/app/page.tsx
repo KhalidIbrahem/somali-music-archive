@@ -30,15 +30,15 @@ import { Reveal } from '@/components/Reveal';
 import { landingCopy as copy } from '@/lib/landingCopy';
 import { flags } from '@/lib/flags';
 import { LISTEN_SAMPLES } from '@/lib/demoExamples';
+import { buildPageMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = {
-  alternates: { canonical: '/' },
-  title: {
-    absolute: 'Somali Music AI — Generate, Transcribe & Preserve Somali Music | QaraamiGenAI',
-  },
+export const metadata: Metadata = buildPageMetadata({
+  path: '/',
+  title: 'Somali Music AI — Generate, Transcribe & Preserve Somali Music | QaraamiGenAI',
+  absoluteTitle: true,
   description:
-    'The premier Somali Music AI platform. Generate authentic Somali Qaraami songs, transcribe archival cassettes into sheet music, and compose with Kaban and Durbaan in our online studio.',
-};
+    'The premier Somali Music AI platform (Muusig Soomaali AI). Generate authentic Somali Qaraami songs, transcribe archival cassettes into sheet music, and compose with Kaban and Durbaan in our online studio.',
+});
 
 const sampleDir = join(process.cwd(), 'public/sample');
 const heroDesktop = readFileSync(join(sampleDir, 'hero-desktop.svg'), 'utf8');

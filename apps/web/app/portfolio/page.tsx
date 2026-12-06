@@ -7,17 +7,33 @@ import type { Metadata } from 'next';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
 import { PortfolioHub } from '@/components/portfolio/PortfolioHub';
+import { buildBreadcrumbJsonLd, buildPageMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = {
-  alternates: { canonical: '/portfolio' },
-  title: 'Portfolio: QaraamiGen in ten minutes',
+export const metadata: Metadata = buildPageMetadata({
+  path: '/portfolio',
+  title: 'Portfolio: QaraamiGen Somali Music AI in Ten Minutes',
   description:
-    'Transcription, generation and evaluation for Somali qaraami: listening pairs, live tools, scores, results and code, each one click away.',
-};
+    'Transcription, generation and evaluation for Somali Qaraami: listening pairs, live browser tools, sheet music scores, measured results and open code.',
+  keywords: [
+    'QaraamiGen portfolio',
+    'Somali music AI demo',
+    'Khalid Ibrahim music AI',
+    'computational ethnomusicology',
+  ],
+});
+
+const BREADCRUMB_LD = buildBreadcrumbJsonLd([
+  { name: 'QaraamiGenAI', path: '/' },
+  { name: 'Portfolio', path: '/portfolio' },
+]);
 
 export default function PortfolioPage(): React.JSX.Element {
   return (
     <div className="flex min-h-screen flex-col bg-bg-primary text-ink-primary">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(BREADCRUMB_LD) }}
+      />
       <SiteHeader />
       <PortfolioHub />
       <SiteFooter />

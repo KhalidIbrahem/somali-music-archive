@@ -10,20 +10,23 @@ import type { Metadata } from 'next';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
 import gallery from '@/lib/gallery-clips.json';
+import { buildPageMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = {
-  alternates: { canonical: '/gallery' },
-  title: { absolute: 'Somali Music AI Gallery — AI-Generated Somali Songs & Audio | QaraamiGenAI' },
+export const metadata: Metadata = buildPageMetadata({
+  path: '/gallery',
+  title: 'Somali Music AI Gallery — AI-Generated Somali Songs & Audio | QaraamiGenAI',
+  absoluteTitle: true,
   description:
-    'Explore the full gallery of AI-generated Somali songs, vocal melodies, and Kaban performances produced by QaraamiGenAI models.',
+    'Explore the full gallery of AI-generated Somali songs, vocal melodies, and Kaban (oud) performances produced by QaraamiGenAI models.',
   keywords: [
     'somali music ai',
     'Somali AI songs',
     'AI Somali music gallery',
     'Somali oud audio AI',
     'qaraami ai gallery',
+    'Heeso Soomaali AI',
   ],
-};
+});
 
 interface GalleryClip {
   readonly id: string;

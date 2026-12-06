@@ -16,17 +16,74 @@ import Image from 'next/image';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
 import { ScorePlayer, type ScoreData } from '@/components/scores/ScorePlayer';
+import { SITE_URL, buildBreadcrumbJsonLd, buildPageMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = {
-  alternates: { canonical: '/scores/beerdilaacshe' },
+export const metadata: Metadata = buildPageMetadata({
+  path: '/scores/beerdilaacshe',
   title: 'Beerdilaacshe Sheet Music — Somali Qaraami by Abdillahi Qarshe',
   description:
-    '“Beerdilaacshe” — a Qaraami melody composed by Abdillahi Qarshe in the 1950s. Sheet music transcribed and engraved by Khalid Ibrahim; performed in the browser on plucked strings with a durbaan groove.',
+    '“Beerdilaacshe” — a classic Somali Qaraami melody composed by Abdillahi Qarshe (Cabdullaahi Qarshe) in the 1950s. Play it in your browser on Kaban and Durbaan, and download free PDF, MIDI, and LilyPond sheet music.',
+  ogType: 'article',
+  keywords: [
+    'Beerdilaacshe',
+    'Beerdilaacshe sheet music',
+    'Abdillahi Qarshe',
+    'Cabdullaahi Qarshe',
+    'Somali Qaraami sheet music',
+    'Somali oud sheet music',
+    'Kaban sheet music',
+    'Nootada Beerdilaacshe',
+  ],
   authors: [{ name: 'Abdillahi Qarshe' }, { name: 'Khalid Ibrahim' }],
   other: {
     composer: 'Abdillahi Qarshe (1950s)',
     engraver: 'Khalid Ibrahim',
   },
+});
+
+const BEERDILAACSHE_SCHEMA = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    buildBreadcrumbJsonLd([
+      { name: 'QaraamiGenAI', path: '/' },
+      { name: 'Scores', path: '/scores' },
+      { name: 'Beerdilaacshe', path: '/scores/beerdilaacshe' },
+    ]),
+    {
+      '@type': 'MusicComposition',
+      '@id': `${SITE_URL}/scores/beerdilaacshe#composition`,
+      name: 'Beerdilaacshe',
+      alternateName: ['Beer Dilaacshe', 'Beerdilaacshe Qaraami'],
+      url: `${SITE_URL}/scores/beerdilaacshe`,
+      genre: ['Somali Qaraami', 'Somali traditional music'],
+      datePublished: '1950',
+      inLanguage: ['so', 'en'],
+      composer: {
+        '@type': 'Person',
+        name: 'Abdillahi Qarshe',
+        alternateName: 'Cabdullaahi Qarshe',
+      },
+      contributor: {
+        '@type': 'Person',
+        name: 'Khalid Ibrahim',
+        url: SITE_URL,
+      },
+      encoding: [
+        {
+          '@type': 'MediaObject',
+          encodingFormat: 'application/pdf',
+          contentUrl: `${SITE_URL}/scores/beerdilaacshe/Beerdilaacshe.pdf`,
+          name: 'Beerdilaacshe Sheet Music (PDF)',
+        },
+        {
+          '@type': 'MediaObject',
+          encodingFormat: 'audio/midi',
+          contentUrl: `${SITE_URL}/scores/beerdilaacshe/Beerdilaacshe.midi`,
+          name: 'Beerdilaacshe Melody (MIDI)',
+        },
+      ],
+    },
+  ],
 };
 
 const scoreDir = join(process.cwd(), 'public/scores/beerdilaacshe');
@@ -56,6 +113,10 @@ const DOWNLOADS = [
 export default function BeerdilaacshePage(): React.JSX.Element {
   return (
     <div className="flex min-h-screen flex-col bg-page font-body text-hi">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(BEERDILAACSHE_SCHEMA) }}
+      />
       <SiteHeader active="Scores" />
       <main className="mx-auto w-full max-w-4xl px-4 sm:px-6 pt-10 pb-24">
         {/* ── Title ─────────────────────────────────────────────────────────── */}
