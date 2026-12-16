@@ -179,7 +179,7 @@ export default function BeerdilaacshePage(): React.JSX.Element {
           >
             <Image
               src="/scores/beerdilaacshe/Beerdilaacshe.png"
-              alt="Beerdilaacshe sheet music, engraved score (one page)"
+              alt="Beerdilaacshe sheet music, engraved score with solfège names (Do, Re, Mi) under each note (one page)"
               width={1400}
               height={1981}
               sizes="(min-width: 1024px) 960px, 100vw"
@@ -187,7 +187,10 @@ export default function BeerdilaacshePage(): React.JSX.Element {
               priority
             />
           </a>
-          <p className="mt-2 text-xs text-low">Tap the score to open the full-resolution PDF.</p>
+          <p className="mt-2 text-xs text-low">
+            Each note carries its solfège name (Do, Re, Mi, Fa, Sol, La, Si) underneath, the way the
+            melody is taught. Tap the score to open the full-resolution PDF.
+          </p>
         </section>
 
         {/* ── Downloads ─────────────────────────────────────────────────────── */}

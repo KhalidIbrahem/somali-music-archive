@@ -66,8 +66,16 @@ melody = {
   \bar "|."
 }
 
+solfege = \lyricmode {
+  Sol La Do La Do Re Fa Re Sol Fa Fa Re Fa Do La Do La Sol Sol La Do La Do Re Fa Re Sol Fa Re Sol La Do La Do Re Fa Re Sol Fa Fa Re Fa Do La Do La Sol Sol La Do La Do Re Fa Re Sol Fa Re Re Fa Sol La Sol Do La Do La Sol Fa Sol Re Fa Sol La Sol Do La Do La Sol Fa Sol Re Fa Sol La Do Re Re Do Re Do Re Do La La Sol Sol Do La Sol Fa Re Re Re Sol Fa Re Do La La Re Do La Sol Sol La Do La Do Re Fa Re Sol Fa Re
+}
+
 \score {
-  \new Staff \melody
+  <<
+    \new Staff \new Voice = "mel" \melody
+    \new Lyrics \with { \override LyricText.font-size = #-1.5 \override VerticalAxisGroup.nonstaff-relatedstaff-spacing.padding = #0.6 }
+      \lyricsto "mel" \solfege
+  >>
   \layout { }
 }
 
