@@ -20,6 +20,8 @@ export interface ScoreMeta {
   soundingNote?: string;
   showCents: boolean;
   centsThreshold?: number;
+  /** Write the fixed-do solfège name (Do Re Mi Fa Sol La Si, with ♯/♭) under every note. */
+  showSolfege?: boolean;
   /**
    * The notes are written this many semitones (`writtenShift`) and octaves
    * (`writtenOctaves`) above their sounding pitch, as for a transposing
@@ -106,6 +108,22 @@ function escapeXml(s: string): string {
 
 const ACCIDENTAL: Record<number, string> = { [-1]: 'flat', 0: 'natural', 1: 'sharp' };
 
+const SOLFEGE: Record<string, string> = {
+  C: 'Do',
+  D: 'Re',
+  E: 'Mi',
+  F: 'Fa',
+  G: 'Sol',
+  A: 'La',
+  B: 'Si',
+};
+
+/** Fixed-do name of a written note: G = Sol, F♯ = Fa♯, B♭ = Si♭. */
+export function solfegeName(p: Spelled): string {
+  const base = SOLFEGE[p.step] ?? p.step;
+  return p.alter > 0 ? `${base}♯` : p.alter < 0 ? `${base}♭` : base;
+}
+
 function noteXml(
   ev: NotatedEvent,
   fifths: number,
@@ -137,16 +155,22 @@ function noteXml(
       ? `<notations>${ev.tieStop ? '<tied type="stop"/>' : ''}${ev.tieStart ? '<tied type="start"/>' : ''}</notations>`
       : '';
   const threshold = meta.centsThreshold ?? 15;
+  // Solfège sits directly under the note (line 1); cents move to line 2 when both are shown.
+  const solfege =
+    meta.showSolfege && !ev.tieStop
+      ? `<lyric number="1"><syllabic>single</syllabic><text>${solfegeName(p)}</text></lyric>`
+      : '';
+  const centsLine = meta.showSolfege ? 2 : 1;
   const cents =
     meta.showCents && !ev.tieStop && Math.abs(ev.deviationCents) >= threshold
-      ? `<lyric number="1"><syllabic>single</syllabic><text>${ev.deviationCents > 0 ? '+' : '−'}${Math.abs(ev.deviationCents)}</text></lyric>`
+      ? `<lyric number="${centsLine}"><syllabic>single</syllabic><text>${ev.deviationCents > 0 ? '+' : '−'}${Math.abs(ev.deviationCents)}</text></lyric>`
       : '';
   const color = ev.offScale ? ` color="${OFF_SCALE_COLOR}"` : '';
   const alter = p.alter !== 0 ? `<alter>${p.alter}</alter>` : '';
   return (
     `<note${color}><pitch><step>${p.step}</step>${alter}<octave>${p.octave}</octave></pitch>` +
     `<duration>${duration}</duration>${ties}<voice>1</voice><type>${type}</type>${dotted ? '<dot/>' : ''}` +
-    `${accidental}${ev.offScale ? `<notehead color="${OFF_SCALE_COLOR}">normal</notehead>` : ''}${tied}${cents}</note>`
+    `${accidental}${ev.offScale ? `<notehead color="${OFF_SCALE_COLOR}">normal</notehead>` : ''}${tied}${solfege}${cents}</note>`
   );
 }
 

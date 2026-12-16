@@ -30,6 +30,8 @@ export interface SheetOptions {
   /** Semitones, applied to every note and to the key. */
   transpose: number;
   showCents: boolean;
+  /** Solfège names (Do Re Mi) under the notes. */
+  showSolfege?: boolean;
   includeOffScale: boolean;
   /** Join gaps shorter than a beat to the previous note. */
   legato: boolean;
@@ -197,6 +199,7 @@ export function buildSheet(
     caption,
     soundingNote,
     showCents: opts.showCents,
+    showSolfege: opts.showSolfege ?? false,
     ...(teacher ? { writtenShift, writtenOctaves } : {}),
   });
   return {

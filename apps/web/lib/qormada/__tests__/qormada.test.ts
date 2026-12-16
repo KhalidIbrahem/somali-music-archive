@@ -8,7 +8,7 @@ import {
   smoothOctaves,
   trackAgreement,
 } from '../melody';
-import { keyFifths, spell, toMusicXml } from '../musicxml';
+import { keyFifths, solfegeName, spell, toMusicXml } from '../musicxml';
 import { splitRepeatedNotes } from '../onsets';
 import { beatPosition, decompose, quantize, type TimedNote } from '../quantize';
 import { buildSheet, melodyNotes, plainKeyShift } from '../sheet';
@@ -159,6 +159,39 @@ describe('notation', () => {
     expect(xml).toContain('<text>−32</text>');
     expect(xml).not.toContain('<text>+8</text>');
     expect(xml.match(/color="#B3261E"/g)?.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('names notes in fixed-do solfège under the note, cents on the line below', () => {
+    expect(solfegeName({ step: 'G', alter: 0, octave: 4 })).toBe('Sol');
+    expect(solfegeName({ step: 'F', alter: 1, octave: 4 })).toBe('Fa♯');
+    expect(solfegeName({ step: 'B', alter: -1, octave: 4 })).toBe('Si♭');
+    const q = quantize(
+      [
+        { ...note(0, 0.5, 67, true), deviationCents: -32 },
+        note(0.5, 1, 69, true),
+        note(1, 2.5, 72, true),
+      ],
+      { bpm: 120, phaseSec: 0, beatsPerBar: 4 },
+    );
+    const meta = {
+      title: 't',
+      bpm: 120,
+      scalePitchClasses: [7, 9, 0, 2, 5],
+      caption: '',
+      showCents: true,
+      showSolfege: true,
+    };
+    const xml = toMusicXml(q, meta);
+    expect(xml).toContain('<lyric number="1"><syllabic>single</syllabic><text>Sol</text></lyric>');
+    expect(xml).toContain('<text>La</text>');
+    expect(xml).toContain('<text>Do</text>');
+    expect(xml).toContain('<lyric number="2"><syllabic>single</syllabic><text>−32</text></lyric>');
+    // a tied continuation gets no second name
+    const names = xml.match(/<lyric number="1">/g) ?? [];
+    const sounded = (xml.match(/<note[ >]/g) ?? []).length - (xml.match(/<rest/g) ?? []).length;
+    const tieStops = (xml.match(/<tie type="stop"\/>/g) ?? []).length;
+    expect(names.length).toBe(sounded - tieStops);
+    expect(toMusicXml(q, { ...meta, showSolfege: false })).not.toContain('<text>Sol</text>');
   });
 });
 

@@ -128,6 +128,7 @@ export function BrowserTranscriber(): React.JSX.Element {
   // The name the player gives the first note (pitch class), or null for the plain key.
   const [firstNote, setFirstNote] = useState<number | null>(null);
   const [showCents, setShowCents] = useState(false);
+  const [showSolfege, setShowSolfege] = useState(true);
   const [includeOffScale, setIncludeOffScale] = useState(true);
   const [legato, setLegato] = useState(true);
   const [neural, setNeural] = useState<NeuralNote[] | null>(null);
@@ -326,6 +327,7 @@ export function BrowserTranscriber(): React.JSX.Element {
       beatsPerBar,
       transpose,
       showCents,
+      showSolfege,
       includeOffScale,
       legato,
       style,
@@ -339,6 +341,7 @@ export function BrowserTranscriber(): React.JSX.Element {
     beatsPerBar,
     transpose,
     showCents,
+    showSolfege,
     includeOffScale,
     legato,
     style,
@@ -807,6 +810,14 @@ export function BrowserTranscriber(): React.JSX.Element {
                   </option>
                 ))}
               </select>
+            </label>
+            <label className="flex items-center gap-2 pb-2">
+              <input
+                type="checkbox"
+                checked={showSolfege}
+                onChange={(e) => setShowSolfege(e.target.checked)}
+              />
+              Solfège names (Do Re Mi)
             </label>
             <label className="flex items-center gap-2 pb-2">
               <input
