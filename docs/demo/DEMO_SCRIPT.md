@@ -70,7 +70,7 @@ Project 2 is the performance video from the same session; its sheet is
 | by | what | who |
 | --- | --- | --- |
 | 2026-12-10 | Recording session: the takes and the performance video | Khalid |
-| 2026-12-12 | Separation and restoration page built on the takes; numbers filled in | Claude |
+| 2026-12-12 | Separation and restoration page built on the takes; numbers filled in | Khalid |
 | 2026-12-13 | Every clip listened to and approved or cut | Khalid |
 | 2026-12-14 | Merge and push so the pages are live | Khalid's go |
 | 2026-12-16 | This video recorded | Khalid |

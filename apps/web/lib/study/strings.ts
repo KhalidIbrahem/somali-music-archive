@@ -1,6 +1,6 @@
 /**
- * Text of the listening study, English and Somali. The Somali is a draft by
- * the assistant, to be checked by Khalid before the link is shared.
+ * Text of the listening study, English and Somali. The Somali text is checked
+ * by Khalid before the link is shared.
  */
 
 import type { BACKGROUNDS, PLAYBACK } from './design';

@@ -32,7 +32,6 @@ data
 runs
 logs
 HANDOVER.md
-docs/archive/WORKLOG.md
 
 # Not needed by the web or api builds
 apps/mobile/ios
