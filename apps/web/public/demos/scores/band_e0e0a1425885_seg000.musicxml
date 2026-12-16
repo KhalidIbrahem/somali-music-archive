@@ -101,7 +101,7 @@
         </pitch>
         <duration>5040</duration>
         <type>eighth</type>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Re</text></lyric></note>
       <note print-object="no" print-spacing="yes">
         <rest />
         <duration>35280</duration>
@@ -131,7 +131,7 @@
         </pitch>
         <duration>5040</duration>
         <type>eighth</type>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Re</text></lyric></note>
       <note print-object="no" print-spacing="yes">
         <rest />
         <duration>20160</duration>
@@ -144,7 +144,7 @@
         </pitch>
         <duration>5040</duration>
         <type>eighth</type>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Fa</text></lyric></note>
       <note print-object="no" print-spacing="yes">
         <rest />
         <duration>5040</duration>
@@ -177,7 +177,7 @@
         </pitch>
         <duration>5040</duration>
         <type>eighth</type>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Fa</text></lyric></note>
       <note print-object="no" print-spacing="yes">
         <rest />
         <duration>10080</duration>
@@ -199,7 +199,7 @@
         </pitch>
         <duration>5040</duration>
         <type>eighth</type>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Fa</text></lyric></note>
       <note print-object="no" print-spacing="yes">
         <rest />
         <duration>20160</duration>
@@ -221,7 +221,7 @@
         </pitch>
         <duration>5040</duration>
         <type>eighth</type>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Fa</text></lyric></note>
       <note print-object="no" print-spacing="yes">
         <rest />
         <duration>5040</duration>
@@ -256,7 +256,7 @@
         </pitch>
         <duration>5040</duration>
         <type>eighth</type>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Re</text></lyric></note>
       <note print-object="no" print-spacing="yes">
         <rest />
         <duration>10080</duration>
@@ -272,7 +272,7 @@
         <type>eighth</type>
         <accidental>sharp</accidental>
         <notehead color="#B03030" parentheses="no">normal</notehead>
-        <lyric name="1" number="1">
+        <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Do♯</text></lyric><lyric name="2" number="2">
           <syllabic>single</syllabic>
           <text>+82c</text>
         </lyric>
@@ -286,7 +286,7 @@
         <duration>5040</duration>
         <type>eighth</type>
         <accidental>natural</accidental>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Do</text></lyric></note>
       <note print-object="no" print-spacing="yes">
         <rest />
         <duration>5040</duration>
@@ -302,7 +302,7 @@
         </pitch>
         <duration>10080</duration>
         <type>quarter</type>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Re</text></lyric></note>
       <note dynamics="106.67">
         <pitch>
           <step>C</step>
@@ -312,7 +312,7 @@
         <type>eighth</type>
         <stem>down</stem>
         <beam number="1">begin</beam>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Do</text></lyric></note>
       <note dynamics="125.56">
         <pitch>
           <step>D</step>
@@ -322,7 +322,7 @@
         <type>eighth</type>
         <stem>down</stem>
         <beam number="1">end</beam>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Re</text></lyric></note>
       <note print-object="no" print-spacing="yes">
         <rest />
         <duration>10080</duration>
@@ -335,7 +335,7 @@
         </pitch>
         <duration>5040</duration>
         <type>eighth</type>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">La</text></lyric></note>
       <note print-object="no" print-spacing="yes">
         <rest />
         <duration>5040</duration>
@@ -357,7 +357,7 @@
         </pitch>
         <duration>10080</duration>
         <type>quarter</type>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Do</text></lyric></note>
       <note dynamics="36.67">
         <pitch>
           <step>C</step>
@@ -365,7 +365,7 @@
         </pitch>
         <duration>5040</duration>
         <type>eighth</type>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Do</text></lyric></note>
       <note print-object="no" print-spacing="yes">
         <rest />
         <duration>10080</duration>
@@ -386,7 +386,7 @@
         </pitch>
         <duration>5040</duration>
         <type>eighth</type>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Fa</text></lyric></note>
       <note print-object="no" print-spacing="yes">
         <rest />
         <duration>20160</duration>
@@ -435,7 +435,7 @@
         <notations>
           <tied type="start" />
         </notations>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Fa</text></lyric></note>
     </measure>
     <!--========================= Measure 2 ==========================-->
     <measure implicit="no" number="2">
@@ -463,7 +463,7 @@
         <stem>up</stem>
         <notehead color="#B03030" parentheses="no">normal</notehead>
         <beam number="1">begin</beam>
-        <lyric name="1" number="1">
+        <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Fa♯</text></lyric><lyric name="2" number="2">
           <syllabic>single</syllabic>
           <text>+61c</text>
         </lyric>
@@ -479,7 +479,7 @@
         <stem>up</stem>
         <notehead color="#B03030" parentheses="no">normal</notehead>
         <beam number="1">end</beam>
-        <lyric name="1" number="1">
+        <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Fa♯</text></lyric><lyric name="2" number="2">
           <syllabic>single</syllabic>
           <text>+60c</text>
         </lyric>
@@ -497,7 +497,7 @@
         </pitch>
         <duration>5040</duration>
         <type>eighth</type>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">La</text></lyric></note>
     </measure>
     <!--========================= Measure 3 ==========================-->
     <measure implicit="no" number="3">
@@ -508,7 +508,7 @@
         </pitch>
         <duration>5040</duration>
         <type>eighth</type>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Re</text></lyric></note>
       <note dynamics="55.56">
         <pitch>
           <step>F</step>
@@ -522,7 +522,7 @@
         <notations>
           <tied type="start" />
         </notations>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Fa</text></lyric></note>
       <note dynamics="55.56">
         <pitch>
           <step>F</step>
@@ -545,7 +545,7 @@
         <type>eighth</type>
         <stem>up</stem>
         <beam number="1">begin</beam>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">La</text></lyric></note>
       <note dynamics="37.78">
         <pitch>
           <step>G</step>
@@ -555,7 +555,7 @@
         <type>eighth</type>
         <stem>up</stem>
         <beam number="1">end</beam>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Sol</text></lyric></note>
     </measure>
     <!--========================= Measure 4 ==========================-->
     <measure implicit="no" number="4">
@@ -566,7 +566,7 @@
         </pitch>
         <duration>5040</duration>
         <type>eighth</type>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Fa</text></lyric></note>
       <note dynamics="64.44">
         <pitch>
           <step>D</step>
@@ -574,7 +574,7 @@
         </pitch>
         <duration>10080</duration>
         <type>quarter</type>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Re</text></lyric></note>
       <note dynamics="58.89">
         <pitch>
           <step>C</step>
@@ -582,7 +582,7 @@
         </pitch>
         <duration>10080</duration>
         <type>quarter</type>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Do</text></lyric></note>
       <note dynamics="42.22">
         <pitch>
           <step>C</step>
@@ -590,7 +590,7 @@
         </pitch>
         <duration>10080</duration>
         <type>quarter</type>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Do</text></lyric></note>
       <note dynamics="66.67">
         <pitch>
           <step>G</step>
@@ -598,7 +598,7 @@
         </pitch>
         <duration>5040</duration>
         <type>eighth</type>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Sol</text></lyric></note>
     </measure>
     <!--========================= Measure 5 ==========================-->
     <measure implicit="no" number="5">
@@ -609,7 +609,7 @@
         </pitch>
         <duration>5040</duration>
         <type>eighth</type>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Do</text></lyric></note>
       <note dynamics="78.89">
         <pitch>
           <step>D</step>
@@ -617,7 +617,7 @@
         </pitch>
         <duration>10080</duration>
         <type>quarter</type>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Re</text></lyric></note>
       <note dynamics="60.00">
         <pitch>
           <step>D</step>
@@ -626,7 +626,7 @@
         <duration>15120</duration>
         <type>quarter</type>
         <dot />
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Re</text></lyric></note>
       <note dynamics="85.56">
         <pitch>
           <step>F</step>
@@ -636,7 +636,7 @@
         <type>eighth</type>
         <stem>down</stem>
         <beam number="1">begin</beam>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Fa</text></lyric></note>
       <note dynamics="74.44">
         <pitch>
           <step>D</step>
@@ -646,7 +646,7 @@
         <type>eighth</type>
         <stem>down</stem>
         <beam number="1">end</beam>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Re</text></lyric></note>
     </measure>
     <!--========================= Measure 6 ==========================-->
     <measure implicit="no" number="6">
@@ -657,7 +657,7 @@
         </pitch>
         <duration>10080</duration>
         <type>quarter</type>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">La</text></lyric></note>
       <note dynamics="57.78">
         <pitch>
           <step>A</step>
@@ -665,7 +665,7 @@
         </pitch>
         <duration>10080</duration>
         <type>quarter</type>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">La</text></lyric></note>
       <note dynamics="40.00">
         <pitch>
           <step>F</step>
@@ -674,7 +674,7 @@
         <duration>15120</duration>
         <type>quarter</type>
         <dot />
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Fa</text></lyric></note>
       <note dynamics="53.33">
         <pitch>
           <step>A</step>
@@ -682,7 +682,7 @@
         </pitch>
         <duration>5040</duration>
         <type>eighth</type>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">La</text></lyric></note>
     </measure>
     <!--========================= Measure 7 ==========================-->
     <measure implicit="no" number="7">
@@ -693,7 +693,7 @@
         </pitch>
         <duration>5040</duration>
         <type>eighth</type>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Re</text></lyric></note>
       <note dynamics="61.11">
         <pitch>
           <step>F</step>
@@ -701,7 +701,7 @@
         </pitch>
         <duration>20160</duration>
         <type>half</type>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Fa</text></lyric></note>
       <note dynamics="61.11">
         <pitch>
           <step>F</step>
@@ -709,7 +709,7 @@
         </pitch>
         <duration>10080</duration>
         <type>quarter</type>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Fa</text></lyric></note>
       <note dynamics="38.89">
         <pitch>
           <step>G</step>
@@ -717,7 +717,7 @@
         </pitch>
         <duration>5040</duration>
         <type>eighth</type>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Sol</text></lyric></note>
     </measure>
     <!--========================= Measure 8 ==========================-->
     <measure implicit="no" number="8">
@@ -728,7 +728,7 @@
         </pitch>
         <duration>5040</duration>
         <type>eighth</type>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Fa</text></lyric></note>
       <note dynamics="67.78">
         <pitch>
           <step>D</step>
@@ -736,7 +736,7 @@
         </pitch>
         <duration>10080</duration>
         <type>quarter</type>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Re</text></lyric></note>
       <note dynamics="52.22">
         <pitch>
           <step>C</step>
@@ -745,7 +745,7 @@
         <duration>15120</duration>
         <type>quarter</type>
         <dot />
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Do</text></lyric></note>
       <note print-object="no" print-spacing="yes">
         <rest />
         <duration>10080</duration>
@@ -761,7 +761,7 @@
         </pitch>
         <duration>5040</duration>
         <type>eighth</type>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Do</text></lyric></note>
       <note dynamics="57.78">
         <pitch>
           <step>D</step>
@@ -769,7 +769,7 @@
         </pitch>
         <duration>10080</duration>
         <type>quarter</type>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Re</text></lyric></note>
       <note dynamics="74.44">
         <pitch>
           <step>D</step>
@@ -777,7 +777,7 @@
         </pitch>
         <duration>5040</duration>
         <type>eighth</type>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Re</text></lyric></note>
       <note dynamics="38.89">
         <pitch>
           <step>D</step>
@@ -785,7 +785,7 @@
         </pitch>
         <duration>10080</duration>
         <type>quarter</type>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Re</text></lyric></note>
       <note dynamics="67.78">
         <pitch>
           <step>F</step>
@@ -795,7 +795,7 @@
         <type>eighth</type>
         <stem>up</stem>
         <beam number="1">begin</beam>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Fa</text></lyric></note>
       <note dynamics="80.00">
         <pitch>
           <step>D</step>
@@ -805,7 +805,7 @@
         <type>eighth</type>
         <stem>up</stem>
         <beam number="1">end</beam>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Re</text></lyric></note>
     </measure>
     <!--========================= Measure 10 =========================-->
     <measure implicit="no" number="10">
@@ -816,7 +816,7 @@
         </pitch>
         <duration>5040</duration>
         <type>eighth</type>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">La</text></lyric></note>
       <note dynamics="68.89">
         <pitch>
           <step>C</step>
@@ -824,7 +824,7 @@
         </pitch>
         <duration>10080</duration>
         <type>quarter</type>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Do</text></lyric></note>
       <note dynamics="70.00">
         <pitch>
           <step>F</step>
@@ -833,7 +833,7 @@
         <duration>15120</duration>
         <type>quarter</type>
         <dot />
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Fa</text></lyric></note>
       <note dynamics="98.89">
         <pitch>
           <step>F</step>
@@ -843,7 +843,7 @@
         <type>eighth</type>
         <stem>up</stem>
         <beam number="1">begin</beam>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Fa</text></lyric></note>
       <note dynamics="97.78">
         <pitch>
           <step>F</step>
@@ -853,7 +853,7 @@
         <type>eighth</type>
         <stem>up</stem>
         <beam number="1">end</beam>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Fa</text></lyric></note>
     </measure>
     <!--========================= Measure 11 =========================-->
     <measure implicit="no" number="11">
@@ -864,7 +864,7 @@
         </pitch>
         <duration>10080</duration>
         <type>quarter</type>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Re</text></lyric></note>
       <note dynamics="126.67">
         <pitch>
           <step>D</step>
@@ -873,7 +873,7 @@
         <duration>15120</duration>
         <type>quarter</type>
         <dot />
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Re</text></lyric></note>
       <note dynamics="111.11">
         <pitch>
           <step>F</step>
@@ -881,7 +881,7 @@
         </pitch>
         <duration>10080</duration>
         <type>quarter</type>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Fa</text></lyric></note>
       <note dynamics="108.89">
         <pitch>
           <step>D</step>
@@ -893,7 +893,7 @@
         <notations>
           <tied type="start" />
         </notations>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Re</text></lyric></note>
     </measure>
     <!--========================= Measure 12 =========================-->
     <measure implicit="no" number="12">
@@ -920,7 +920,7 @@
         <type>eighth</type>
         <stem>down</stem>
         <beam number="1">end</beam>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Fa</text></lyric></note>
       <note dynamics="93.33">
         <pitch>
           <step>D</step>
@@ -928,7 +928,7 @@
         </pitch>
         <duration>5040</duration>
         <type>eighth</type>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Re</text></lyric></note>
       <note dynamics="88.89">
         <pitch>
           <step>C</step>
@@ -940,7 +940,7 @@
         <notations>
           <tied type="start" />
         </notations>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Do</text></lyric></note>
       <note dynamics="88.89">
         <pitch>
           <step>C</step>
@@ -963,7 +963,7 @@
         </pitch>
         <duration>10080</duration>
         <type>quarter</type>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Re</text></lyric></note>
       <note dynamics="33.33">
         <pitch>
           <step>C</step>
@@ -973,7 +973,7 @@
         <type>eighth</type>
         <stem>down</stem>
         <beam number="1">begin</beam>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Do</text></lyric></note>
       <note dynamics="26.67">
         <pitch>
           <step>D</step>
@@ -983,7 +983,7 @@
         <type>eighth</type>
         <stem>down</stem>
         <beam number="1">end</beam>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Re</text></lyric></note>
       <note dynamics="30.00">
         <pitch>
           <step>C</step>
@@ -993,7 +993,7 @@
         <type>eighth</type>
         <stem>down</stem>
         <beam number="1">begin</beam>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Do</text></lyric></note>
       <note dynamics="105.56">
         <pitch>
           <step>A</step>
@@ -1003,7 +1003,7 @@
         <type>eighth</type>
         <stem>down</stem>
         <beam number="1">end</beam>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">La</text></lyric></note>
       <note print-object="no" print-spacing="yes">
         <rest />
         <duration>10080</duration>
@@ -1025,7 +1025,7 @@
         </pitch>
         <duration>5040</duration>
         <type>eighth</type>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Do</text></lyric></note>
       <note dynamics="83.33">
         <pitch>
           <step>C</step>
@@ -1035,7 +1035,7 @@
         <type>eighth</type>
         <stem>down</stem>
         <beam number="1">begin</beam>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Do</text></lyric></note>
       <note dynamics="111.11">
         <pitch>
           <step>A</step>
@@ -1045,7 +1045,7 @@
         <type>eighth</type>
         <stem>down</stem>
         <beam number="1">end</beam>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">La</text></lyric></note>
       <note dynamics="71.11">
         <pitch>
           <step>C</step>
@@ -1055,7 +1055,7 @@
         <type>eighth</type>
         <stem>down</stem>
         <beam number="1">begin</beam>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Do</text></lyric></note>
       <note dynamics="117.78">
         <pitch>
           <step>A</step>
@@ -1065,7 +1065,7 @@
         <type>eighth</type>
         <stem>down</stem>
         <beam number="1">end</beam>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">La</text></lyric></note>
     </measure>
     <!--========================= Measure 15 =========================-->
     <measure implicit="no" number="15">
@@ -1078,7 +1078,7 @@
         <type>eighth</type>
         <stem>down</stem>
         <beam number="1">begin</beam>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Fa</text></lyric></note>
       <note dynamics="111.11">
         <pitch>
           <step>D</step>
@@ -1088,7 +1088,7 @@
         <type>eighth</type>
         <stem>down</stem>
         <beam number="1">end</beam>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Re</text></lyric></note>
       <note dynamics="108.89">
         <pitch>
           <step>A</step>
@@ -1096,7 +1096,7 @@
         </pitch>
         <duration>5040</duration>
         <type>eighth</type>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">La</text></lyric></note>
       <note dynamics="121.11">
         <pitch>
           <step>G</step>
@@ -1104,7 +1104,7 @@
         </pitch>
         <duration>10080</duration>
         <type>quarter</type>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">Sol</text></lyric></note>
       <note dynamics="110.00">
         <pitch>
           <step>A</step>
@@ -1112,7 +1112,7 @@
         </pitch>
         <duration>5040</duration>
         <type>eighth</type>
-      </note>
+      <lyric name="1" number="1"><syllabic>single</syllabic><text font-size="7.5">La</text></lyric></note>
       <barline location="right">
         <bar-style>light-heavy</bar-style>
       </barline>
